@@ -79,6 +79,10 @@ public class MainActivity extends Activity {
             new Topic("Wissenschaft", false, "Spektrum, scinexx",
                     "Spektrum=https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "scinexx=https://www.scinexx.de/feed/"),
             new Topic("Physik", false, "Forschung & Entdeckungen", "Physik=gn:Physik Forschung"),
+            new Topic("Mathe", false, "Neues aus der Mathematik", "Mathe=gn:Mathematik"),
+            new Topic("Mathe-Facts", false, "verblüffende Zahlen & Fakten", "Mathe-Facts=gn:Mathematik Fakten OR Zahlen kurios"),
+            new Topic("Mathe-Mysterien", false, "ungelöste Rätsel, Primzahlen …", "Mathe-Mysterien=gn:ungelöste Mathematik OR Millennium-Probleme OR Primzahlen Rätsel"),
+            new Topic("Entdecken", true, "die App sucht selbst neue Themen für dich", "Entdeckt=discover"),
             new Topic("Geschichte & Archäologie", false, "Funde, Epochen", "Geschichte=gn:Archäologie Geschichte"),
             new Topic("Psychologie", false, "Studien, Psyche", "Psychologie=gn:Psychologie"),
             new Topic("C. G. Jung", false, "Archetypen, Tiefenpsychologie", "C. G. Jung=gn:\"C. G. Jung\" OR Tiefenpsychologie"),
@@ -92,6 +96,12 @@ public class MainActivity extends Activity {
             new Topic("Europäische Kultur", false, "Kunst, Feste, Traditionen", "Europa=gn:europäische Kultur"),
     };
     private static final int PER_FEED = 5, MAX_PARSE = 10;
+    // Pool für "Entdecken": die App wählt selbst zufällig Themen
+    private static final String[] DISCOVER = {"Mathe Rätsel", "Unendlichkeit Mathematik", "Fibonacci Natur", "Goldener Schnitt",
+            "Archäologie Sensationsfund", "Mythologie", "Alchemie Geschichte", "Astronomie Entdeckung", "Pilze Forschung",
+            "Bewusstsein Forschung", "Träume Psychologie", "Philosophie Stoizismus", "Tee Kultur", "Daoismus", "Erfindungen Geschichte",
+            "Kryptografie", "Tiefsee Entdeckung", "Quantenphysik Rätsel", "Vergessene Kulturen", "Steampunk Erfindungen"};
+    private String discovered = "";
     // Updates: update.json im GitHub-Repo
     private static final String REPO = "laurinscholzz-create/back2basic";
 
@@ -304,6 +314,25 @@ public class MainActivity extends Activity {
         own.setPadding(dp(16), dp(10), dp(16), dp(10));
         c.addView(own);
 
+        c.addView(label("Vorschläge für dich (antippen zum Hinzufügen)", 13, th.muted, tf));
+        LinearLayout sug = new LinearLayout(this);
+        Random sr = new Random();
+        Set<String> used = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            String q = DISCOVER[sr.nextInt(DISCOVER.length)];
+            if (!used.add(q)) continue;
+            sug.addView(pill("+ " + q, false, v -> {
+                String cur = own.getText().toString().trim();
+                own.setText(cur.isEmpty() ? q : cur + ", " + q);
+                v.setAlpha(0.35f);
+            }));
+            sug.addView(space(6));
+        }
+        android.widget.HorizontalScrollView ss = new android.widget.HorizontalScrollView(this);
+        ss.setHorizontalScrollBarEnabled(false);
+        ss.addView(sug);
+        c.addView(ss);
+
         c.addView(label("Deine Stadt", 16, th.title, hf));
         EditText city = new EditText(this);
         city.setText(prefs.getString("city", "Graz"));
@@ -455,6 +484,13 @@ public class MainActivity extends Activity {
                 for (String u : f.getValue().split("\\|")) {
                     try {
                         if (u.equals("wiki")) g = wiki();
+                        else if (u.equals("discover")) {
+                            // jeden Tag andere Themen, gewichtet nach dem, was du schon magst
+                            Random rnd = new Random(Calendar.getInstance().get(Calendar.DAY_OF_YEAR) * 31L + System.currentTimeMillis() / 3600000L);
+                            String q = DISCOVER[rnd.nextInt(DISCOVER.length)];
+                            discovered = q;
+                            g = fetch("Entdeckt: " + q, "https://news.google.com/rss/search?q=" + URLEncoder.encode(q, "UTF-8") + "&hl=de&gl=AT&ceid=AT:de");
+                        }
                         else if (u.startsWith("gn:")) g = fetch(f.getKey(), "https://news.google.com/rss/search?q="
                                 + URLEncoder.encode(u.substring(3), "UTF-8") + "&hl=de&gl=AT&ceid=AT:de");
                         else g = fetch(f.getKey(), u);
