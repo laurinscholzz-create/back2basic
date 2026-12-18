@@ -74,7 +74,8 @@ public class MainActivity extends Activity {
                     "Tagesschau=https://www.tagesschau.de/index~rss2.xml",
                     "NDR=https://www.ndr.de/nachrichten/index-rss.xml|https://www.ndr.de/home/index-rss.xml|https://www.ndr.de/nachrichten/info/index-rss.xml"),
             new Topic("Heute vor X Jahren", true, "Wikipedia", "Heute vor=wiki"),
-            new Topic("Graz & Steiermark", false, "lokale News", "Graz=gn:Graz Steiermark"),
+            new Topic("Meine Stadt: aktuell", true, "was gerade bei dir passiert", "Stadt=gn:{CITY}"),
+            new Topic("Fakten über meine Umgebung", false, "Geschichte deiner Stadt", "Umgebung=gn:{CITY} Geschichte"),
             new Topic("Wissenschaft", false, "Spektrum, scinexx",
                     "Spektrum=https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "scinexx=https://www.scinexx.de/feed/"),
             new Topic("Physik", false, "Forschung & Entdeckungen", "Physik=gn:Physik Forschung"),
@@ -84,14 +85,17 @@ public class MainActivity extends Activity {
             new Topic("KI & Technik", false, "heise, KI-News",
                     "heise=https://www.heise.de/rss/heise-atom.xml", "KI=gn:Künstliche Intelligenz"),
             new Topic("Kelten", false, "Kultur, Funde", "Kelten=gn:Kelten"),
-            new Topic("Asiatische Kultur", false, "China, Japan, Korea …", "Asien=gn:asiatische Kultur"),
+            new Topic("Chinesische Kultur", false, "Feste, Philosophie, Kunst", "China=gn:chinesische Kultur"),
+            new Topic("TCM", false, "Traditionelle Chinesische Medizin", "TCM=gn:\"Traditionelle Chinesische Medizin\" OR TCM"),
+            new Topic("Medizin & Gesundheit", false, "Studien, Forschung", "Medizin=gn:Medizin Forschung"),
+            new Topic("Asiatische Kultur", false, "Japan, Korea, Indien …", "Asien=gn:asiatische Kultur"),
             new Topic("Europäische Kultur", false, "Kunst, Feste, Traditionen", "Europa=gn:europäische Kultur"),
     };
-    private static final int PER_FEED = 6;
+    private static final int PER_FEED = 5, MAX_PARSE = 10;
     // Updates: update.json im GitHub-Repo
     private static final String REPO = "laurinscholzz-create/back2basic";
 
-    static class Item { String source, title, text, full, link, extra = "", origin = ""; }
+    static class Item { String key = "", source, title, text, full, link, extra = "", origin = ""; }
 
     // ---------- Looks ----------
     static class Theme {
@@ -112,6 +116,9 @@ public class MainActivity extends Activity {
             new Theme("Dunkel", 0xFF141414, 0xFF0B0B0B, 0xFF1E1E1E, 0xFFFFFFFF, 0xFFC4C4C4, 0xFF8A8A8A, 0xFFEF5350, 0xFFFF8A80, 0xFF2C2C2C, COND_B, SANS, false),
             new Theme("Neon", 0xFF0A0614, 0xFF000000, 0xFF140E24, 0xFFF1EBFF, 0xFFB9B2D6, 0xFF7C74A0, 0xFFB388FF, 0xFF4FC3F7, 0xFF2A2142, COND_B, SANS, false),
     };
+    private static final String[] FONT_NAMES = {"Serif", "Schreibmaschine", "Schmal", "Handschrift"};
+    private static final String[] FONT_FAM = {"serif", "serif-monospace", "sans-serif-condensed", "cursive"};
+    private Typeface hf, tf;
     private Theme th;
     private SharedPreferences prefs;
     private List<Item> items = new ArrayList<>();
@@ -181,6 +188,9 @@ public class MainActivity extends Activity {
     // ---------- Oberfläche ----------
     private void build() {
         int pad = dp(18);
+        int fh = prefs.getInt("fh", -1), ft = prefs.getInt("ft", -1);
+        hf = fh < 0 ? th.head : Typeface.create(FONT_FAM[fh], Typeface.BOLD);
+        tf = ft < 0 ? th.txt : Typeface.create(FONT_FAM[ft], Typeface.NORMAL);
         frame = new FrameLayout(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -196,7 +206,7 @@ public class MainActivity extends Activity {
         TextView head = new TextView(this);
         head.setText("Back to Basic");
         head.setTextSize(28);
-        head.setTypeface(th.head);
+        head.setTypeface(hf);
         head.setTextColor(th.title);
         bar.addView(head, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(pill("↻", true, v -> load()));
@@ -208,7 +218,7 @@ public class MainActivity extends Activity {
         status.setPadding(pad, 0, pad, dp(10));
         status.setTextColor(th.muted);
         status.setTextSize(12);
-        status.setTypeface(th.txt);
+        status.setTypeface(tf);
         root.addView(status);
 
         ScrollView sv = new ScrollView(this);
@@ -231,7 +241,7 @@ public class MainActivity extends Activity {
         TextView p = new TextView(this);
         p.setText(txt);
         p.setTextSize(14);
-        p.setTypeface(th.head);
+        p.setTypeface(hf);
         p.setGravity(Gravity.CENTER);
         p.setTextColor(on ? th.accent : th.muted);
         p.setPadding(dp(14), dp(7), dp(14), dp(7));
@@ -274,34 +284,69 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         sv.addView(c);
 
-        c.addView(label("Was interessiert dich?", 22, th.title, th.head));
-        c.addView(label("Ankreuzen, was in deinem Feed landen soll.", 13, th.muted, th.txt));
+        c.addView(label("Was interessiert dich?", 22, th.title, hf));
+        c.addView(label("Ankreuzen, was in deinem Feed landen soll.", 13, th.muted, tf));
         Set<String> before = new HashSet<>();
         for (Topic t : TOPICS) if (isOn(t)) before.add(t.name);
         for (Topic t : TOPICS) c.addView(check(t.name, t.hint, isOn(t), true, on -> prefs.edit().putBoolean("t:" + t.name, on).apply()));
         c.addView(check("YouTube-Zusammenfassungen", "kommt später, braucht KI", false, false, on -> { }));
 
-        c.addView(label("Eigene Themen", 16, th.title, th.head));
+        c.addView(label("Eigene Themen", 16, th.title, hf));
         EditText own = new EditText(this);
         own.setHint("z. B. Stoizismus, Mondfahrt, Tee");
         own.setText(prefs.getString("own", ""));
         own.setTextColor(th.title);
         own.setHintTextColor(th.muted);
-        own.setTypeface(th.txt);
+        own.setTypeface(tf);
         own.setTextSize(15);
         GradientDrawable eg = new GradientDrawable(); eg.setCornerRadius(dp(24)); eg.setStroke(dp(1), th.line); eg.setColor(0x14FFFFFF);
         own.setBackground(eg);
         own.setPadding(dp(16), dp(10), dp(16), dp(10));
         c.addView(own);
 
-        c.addView(label("Look", 16, th.title, th.head));
+        c.addView(label("Deine Stadt", 16, th.title, hf));
+        EditText city = new EditText(this);
+        city.setText(prefs.getString("city", "Graz"));
+        city.setTextColor(th.title);
+        city.setTypeface(tf);
+        city.setTextSize(15);
+        GradientDrawable cg = new GradientDrawable(); cg.setCornerRadius(dp(24)); cg.setStroke(dp(1), th.line); cg.setColor(0x14FFFFFF);
+        city.setBackground(cg);
+        city.setPadding(dp(16), dp(10), dp(16), dp(10));
+        c.addView(city);
+
+        Runnable save = () -> prefs.edit().putString("own", own.getText().toString().trim())
+                .putString("city", city.getText().toString().trim()).apply();
+        for (int which = 0; which < 2; which++) {
+            final String key = which == 0 ? "fh" : "ft";
+            c.addView(label(which == 0 ? "Schrift Überschriften" : "Schrift Text", 16, th.title, hf));
+            LinearLayout fr = new LinearLayout(this);
+            int cur = prefs.getInt(key, -1);
+            for (int i = -1; i < FONT_NAMES.length; i++) {
+                final int k = i;
+                TextView pl = pill(i < 0 ? "Look-Standard" : FONT_NAMES[i], cur == i, v -> {
+                    save.run();
+                    prefs.edit().putInt(key, k).apply();
+                    menu = null; build(); show(false); if (updUrl != null) showUpdate(updTag, updUrl); openMenu();
+                });
+                if (i >= 0) pl.setTypeface(Typeface.create(FONT_FAM[i], which == 0 ? Typeface.BOLD : Typeface.NORMAL));
+                fr.addView(pl);
+                fr.addView(space(6));
+            }
+            android.widget.HorizontalScrollView fs = new android.widget.HorizontalScrollView(this);
+            fs.setHorizontalScrollBarEnabled(false);
+            fs.addView(fr);
+            c.addView(fs);
+        }
+
+        c.addView(label("Look", 16, th.title, hf));
         LinearLayout looks = new LinearLayout(this);
         looks.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < THEMES.length; i++) {
             final int k = i;
             looks.addView(pill(THEMES[i].name, THEMES[i] == th, v -> {
                 prefs.edit().putInt("look", k).apply();
-                prefs.edit().putString("own", own.getText().toString()).apply();
+                save.run();
                 th = THEMES[k]; menu = null; build(); show(false); if (updUrl != null) showUpdate(updTag, updUrl); openMenu();
             }));
             looks.addView(space(6));
@@ -312,7 +357,7 @@ public class MainActivity extends Activity {
         c.addView(hs);
 
         TextView done = pill("Fertig", true, v -> {
-            prefs.edit().putString("own", own.getText().toString().trim()).apply();
+            save.run();
             closeMenu();
             load();
         });
@@ -351,10 +396,10 @@ public class MainActivity extends Activity {
         row.setBackground(g);
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
-        TextView n = label(name, 16, enabled ? th.title : th.muted, th.head);
+        TextView n = label(name, 16, enabled ? th.title : th.muted, hf);
         n.setPadding(0, 0, 0, 0);
         txt.addView(n);
-        TextView h = label(hint, 12, th.muted, th.txt);
+        TextView h = label(hint, 12, th.muted, tf);
         h.setPadding(0, 0, 0, 0);
         txt.addView(h);
         row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
@@ -393,7 +438,7 @@ public class MainActivity extends Activity {
         // Quellen der gewählten Interessen + eigene Themen
         Map<String, String> feeds = new LinkedHashMap<>();
         List<String> words = new ArrayList<>();
-        for (Topic t : TOPICS) if (isOn(t)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1]); }
+        for (Topic t : TOPICS) if (isOn(t)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1].replace("{CITY}", prefs.getString("city", "Graz"))); }
         for (String o : prefs.getString("own", "").split(",")) {
             o = o.trim();
             if (o.length() > 1) { feeds.put(o, "gn:" + o); words.add(Pattern.quote(o)); }
@@ -416,12 +461,24 @@ public class MainActivity extends Activity {
                         if (!g.isEmpty()) break;
                     } catch (Exception ignored) { }
                 }
+                for (Item it : g) it.key = f.getKey();
                 if (g.isEmpty()) e.append(f.getKey()).append(" nicht erreichbar. ");
                 else got.put(f.getKey(), g);
             }
             // abwechselnd mischen
+            // Lern-Algorithmus: Quellen, die du oft öffnest, kommen öfter und weiter oben
             List<Item> mixed = new ArrayList<>();
-            for (int i = 0; i < PER_FEED; i++) for (List<Item> l : got.values()) if (i < l.size()) mixed.add(l.get(i));
+            Map<Item, Float> score = new java.util.HashMap<>();
+            for (Map.Entry<String, List<Item>> en : got.entrySet()) {
+                int w = prefs.getInt("w:" + en.getKey(), 0);
+                int n = Math.min(en.getValue().size(), PER_FEED + Math.min(4, w / 2));
+                for (int i = 0; i < n; i++) {
+                    Item it = en.getValue().get(i);
+                    mixed.add(it);
+                    score.put(it, (i + 0.5f) / (1f + 0.35f * w));
+                }
+            }
+            java.util.Collections.sort(mixed, (a, b2) -> Float.compare(score.get(a), score.get(b2)));
             ui.post(() -> { items = mixed; err = e.toString(); show(true); });
         });
     }
@@ -442,6 +499,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean learn(Item it, int n) {
+        if (!it.key.isEmpty()) prefs.edit().putInt("w:" + it.key, prefs.getInt("w:" + it.key, 0) + n).apply();
+        return true;
+    }
+
+    private boolean startAct(Intent i) { startActivity(i); return true; }
+
+    private static final Set<String> STOP = new HashSet<>(java.util.Arrays.asList(
+            "werden", "wurden", "worden", "können", "sollen", "müssen", "sagt", "sagte", "nach", "gegen", "zwischen", "einen", "einem", "einer", "wieder", "bereits", "warum", "welche", "dieser", "diese", "neuen", "neues", "neue", "unter", "schon", "immer"));
+
+    // Überschrift: Zahlen/Themen + die 2 wichtigsten (längsten) Wörter in Gold
+    private CharSequence markTitle(String s) {
+        SpannableString sp = (SpannableString) mark(s);
+        List<int[]> cand = new ArrayList<>();
+        Matcher m = Pattern.compile("[\\p{L}][\\p{L}\\-]{5,}").matcher(s);
+        while (m.find()) if (!STOP.contains(m.group().toLowerCase())) cand.add(new int[]{m.start(), m.end()});
+        java.util.Collections.sort(cand, (a, b) -> (b[1] - b[0]) - (a[1] - a[0]));
+        for (int i = 0; i < Math.min(2, cand.size()); i++)
+            sp.setSpan(new ForegroundColorSpan(th.accent2), cand.get(i)[0], cand.get(i)[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sp;
+    }
+
     private CharSequence mark(String s) {
         SpannableString sp = new SpannableString(s);
         if (hl == null) return sp;
@@ -458,11 +537,9 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(20), dp(16), dp(20), dp(16));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{blend(th.card, th.accent, 0.06f), th.card});
-        g.setCornerRadius(dp(28));
-        g.setStroke(dp(1), th.line);
-        c.setBackground(g);
+        c.setBackground(new BlobDrawable(it.title.hashCode(), getResources().getDisplayMetrics().density,
+                blend(th.card, th.accent, 0.07f), th.card, th.line));
+        c.setPadding(dp(24), dp(20), dp(24), dp(20));
         LayoutTransition lt = new LayoutTransition();
         lt.enableTransitionType(LayoutTransition.CHANGING);
         c.setLayoutTransition(lt);
@@ -472,13 +549,13 @@ public class MainActivity extends Activity {
         src.setTextSize(11);
         src.setLetterSpacing(0.12f);
         src.setTextColor(th.accent);
-        src.setTypeface(th.head);
+        src.setTypeface(hf);
         c.addView(src);
 
         TextView t = new TextView(this);
-        t.setText(mark(it.title));
+        t.setText(markTitle(it.title));
         t.setTextSize(21);
-        t.setTypeface(th.head);
+        t.setTypeface(hf);
         t.setTextColor(th.title);
         t.setLineSpacing(0, 1.05f);
         t.setPadding(0, dp(4), 0, 0);
@@ -487,7 +564,7 @@ public class MainActivity extends Activity {
         TextView d = new TextView(this);
         d.setText(mark(it.text));
         d.setTextSize(15);
-        d.setTypeface(th.txt);
+        d.setTypeface(tf);
         d.setTextColor(th.body);
         d.setLineSpacing(0, 1.15f);
         d.setPadding(0, dp(6), 0, 0);
@@ -496,19 +573,20 @@ public class MainActivity extends Activity {
         TextView l = new TextView(this);
         l.setText("Quelle");
         l.setTextSize(13);
-        l.setTypeface(th.head);
+        l.setTypeface(hf);
         l.setTextColor(th.accent);
         l.setPadding(dp(14), dp(6), dp(14), dp(6));
         GradientDrawable lg = new GradientDrawable(); lg.setCornerRadius(dp(30)); lg.setStroke(dp(1), th.line);
         l.setBackground(lg);
         l.setVisibility(View.GONE);
-        l.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))));
+        l.setOnClickListener(v -> { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); });
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
         llp.topMargin = dp(12);
         c.addView(l, llp);
 
         c.setOnClickListener(v -> {
             boolean open = l.getVisibility() == View.VISIBLE;
+            if (!open) learn(it, 1);
             l.setVisibility(open ? View.GONE : View.VISIBLE);
             d.setText(mark(open ? it.text : it.full));
             if (d.getParent() == null && !open && !it.full.isEmpty()) c.addView(d, 2);
@@ -535,7 +613,7 @@ public class MainActivity extends Activity {
         if (json == null) return new ArrayList<>();
         JSONArray arr = new JSONObject(json).getJSONArray("selected");
         List<Item> out = new ArrayList<>();
-        for (int i = 0; i < arr.length() && out.size() < PER_FEED; i++) {
+        for (int i = 0; i < arr.length() && out.size() < MAX_PARSE; i++) {
             JSONObject o = arr.getJSONObject(i);
             int y = o.optInt("year");
             Item it = new Item();
@@ -574,6 +652,50 @@ public class MainActivity extends Activity {
         int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, aa = (a >>> 24);
         int br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
         return (aa << 24) | ((int) (ar + (br - ar) * f) << 16) | ((int) (ag + (bg - ag) * f) << 8) | (int) (ab + (bb - ab) * f);
+    }
+
+    // ---------- Organische Kartenform ----------
+    static class BlobDrawable extends Drawable {
+        private final float[] rad = new float[4], bulge = new float[4], shift = new float[4];
+        private final int top, bottom, stroke; private final float d;
+        BlobDrawable(int seed, float density, int top, int bottom, int stroke) {
+            Random r = new Random(seed);
+            d = density; this.top = top; this.bottom = bottom; this.stroke = stroke;
+            for (int i = 0; i < 4; i++) {
+                rad[i] = (14 + r.nextFloat() * 34) * d;      // jede Ecke anders rund
+                bulge[i] = (r.nextFloat() * 2 - 1) * 5 * d;   // Kanten leicht gewölbt
+                shift[i] = 0.3f + r.nextFloat() * 0.4f;       // Wölbung nicht mittig
+            }
+        }
+        @Override public void draw(Canvas cv) {
+            Rect b = getBounds();
+            float in = 6 * d, L = b.left + in, T = b.top + in, R = b.right - in, B = b.bottom - in;
+            float w = R - L, h = B - T;
+            float[] r = new float[4];
+            for (int i = 0; i < 4; i++) r[i] = Math.min(rad[i], Math.min(w, h) / 2.2f);
+            Path p = new Path();
+            p.moveTo(L + r[0], T);
+            p.quadTo(L + w * shift[0], T - bulge[0], R - r[1], T);
+            p.cubicTo(R - r[1] * 0.3f, T, R, T + r[1] * 0.3f, R, T + r[1]);
+            p.quadTo(R + bulge[1], T + h * shift[1], R, B - r[2]);
+            p.cubicTo(R, B - r[2] * 0.3f, R - r[2] * 0.3f, B, R - r[2], B);
+            p.quadTo(L + w * shift[2], B + bulge[2], L + r[3], B);
+            p.cubicTo(L + r[3] * 0.3f, B, L, B - r[3] * 0.3f, L, B - r[3]);
+            p.quadTo(L - bulge[3], T + h * shift[3], L, T + r[0]);
+            p.cubicTo(L, T + r[0] * 0.3f, L + r[0] * 0.3f, T, L + r[0], T);
+            p.close();
+            Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
+            f.setShader(new LinearGradient(L, T, R, B, top, bottom, Shader.TileMode.CLAMP));
+            cv.drawPath(p, f);
+            Paint s = new Paint(Paint.ANTI_ALIAS_FLAG);
+            s.setStyle(Paint.Style.STROKE);
+            s.setStrokeWidth(1.2f * d);
+            s.setColor(stroke);
+            cv.drawPath(p, s);
+        }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     // ---------- Hintergrund "Steampunk" ----------
@@ -740,7 +862,7 @@ public class MainActivity extends Activity {
             p.setInput(in, null);
             Item cur = null;
             String tag = null;
-            for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT && out.size() < PER_FEED; ev = p.next()) {
+            for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT && out.size() < MAX_PARSE; ev = p.next()) {
                 if (ev == XmlPullParser.START_TAG) {
                     tag = p.getName();
                     if ("item".equals(tag) || "entry".equals(tag)) {
