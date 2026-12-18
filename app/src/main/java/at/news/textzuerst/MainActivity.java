@@ -86,6 +86,15 @@ public class MainActivity extends Activity {
             new Topic("Geschichte & Archäologie", false, "Funde, Epochen", "Geschichte=gn:Archäologie Geschichte"),
             new Topic("Psychologie", false, "Studien, Psyche", "Psychologie=gn:Psychologie"),
             new Topic("C. G. Jung", false, "Archetypen, Tiefenpsychologie", "C. G. Jung=gn:\"C. G. Jung\" OR Tiefenpsychologie"),
+            new Topic("Spiritualität", false, "Meditation, Mystik, Sinnsuche", "Spiritualitaet=gn:Spiritualität OR Mystik OR Meditation"),
+            new Topic("Religionen weltweit", false, "alle Religionen, Feste, Dialog", "Religionen=gn:Religionen weltweit OR interreligiös"),
+            new Topic("Buddhismus", false, "", "Buddhismus=gn:Buddhismus"),
+            new Topic("Christentum", false, "", "Christentum=gn:Christentum"),
+            new Topic("Islam", false, "", "Islam=gn:Islam Religion"),
+            new Topic("Judentum", false, "", "Judentum=gn:Judentum"),
+            new Topic("Hinduismus", false, "", "Hinduismus=gn:Hinduismus"),
+            new Topic("Taoismus", false, "", "Taoismus=gn:Taoismus OR Daoismus"),
+            new Topic("Naturreligionen", false, "Schamanismus, keltische Bräuche", "Naturreligionen=gn:Naturreligion OR Schamanismus"),
             new Topic("KI & Technik", false, "heise, KI-News",
                     "heise=https://www.heise.de/rss/heise-atom.xml", "KI=gn:Künstliche Intelligenz"),
             new Topic("Kelten", false, "Kultur, Funde", "Kelten=gn:Kelten"),
@@ -430,7 +439,7 @@ public class MainActivity extends Activity {
         txt.addView(n);
         TextView h = label(hint, 12, th.muted, tf);
         h.setPadding(0, 0, 0, 0);
-        txt.addView(h);
+        if (!hint.isEmpty()) txt.addView(h);
         row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
         CheckBox cb = new CheckBox(this);
         cb.setChecked(on);
@@ -540,6 +549,15 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    // Hashtag aus dem Thema: "Mathe-Facts" -> mathefacts, "Entdeckt: Tee Kultur" -> teekultur
+    private static String igTag(Item it) {
+        String k = it.key.equals("Entdeckt") ? it.source.replace("Entdeckt: ", "") :
+                it.key.startsWith("Heute vor") ? "geschichte" : it.key.isEmpty() ? it.source : it.key;
+        k = k.toLowerCase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
+        k = k.replaceAll("[^a-z0-9]", "");
+        return k.isEmpty() ? "news" : k;
+    }
+
     private boolean startAct(Intent i) { startActivity(i); return true; }
 
     private static final Set<String> STOP = new HashSet<>(java.util.Arrays.asList(
@@ -618,12 +636,29 @@ public class MainActivity extends Activity {
         l.setOnClickListener(v -> { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); });
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
         llp.topMargin = dp(12);
-        c.addView(l, llp);
+        // Quelle + Instagram-Hashtag zum Thema nebeneinander
+        TextView ig = new TextView(this);
+        ig.setText("Instagram #" + igTag(it));
+        ig.setTextSize(13);
+        ig.setTypeface(hf);
+        ig.setTextColor(th.accent);
+        ig.setPadding(dp(14), dp(6), dp(14), dp(6));
+        GradientDrawable ib = new GradientDrawable(); ib.setCornerRadius(dp(30)); ib.setStroke(dp(1), th.line);
+        ig.setBackground(ib);
+        ig.setOnClickListener(v -> startAct(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.instagram.com/explore/tags/" + igTag(it) + "/"))));
+        LinearLayout links = new LinearLayout(this);
+        links.setVisibility(View.GONE);
+        links.addView(l);
+        links.addView(space(8));
+        links.addView(ig);
+        l.setVisibility(View.VISIBLE);
+        c.addView(links, llp);
 
         c.setOnClickListener(v -> {
-            boolean open = l.getVisibility() == View.VISIBLE;
+            boolean open = links.getVisibility() == View.VISIBLE;
             if (!open) learn(it, 1);
-            l.setVisibility(open ? View.GONE : View.VISIBLE);
+            links.setVisibility(open ? View.GONE : View.VISIBLE);
             d.setText(mark(open ? it.text : it.full));
             if (d.getParent() == null && !open && !it.full.isEmpty()) c.addView(d, 2);
             c.animate().scaleX(open ? 1f : 1.01f).scaleY(open ? 1f : 1.01f).setDuration(200).withEndAction(

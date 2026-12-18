@@ -6,8 +6,8 @@ android {
         applicationId 'at.news.textzuerst'
         minSdk 24
         targetSdk 34
-        versionCode 9
-        versionName '0.9'
+        versionCode 10
+        versionName '0.10'
     }
     // Schlüssel liegt NICHT im Repo: keystore.properties (storeFile, password) lokal anlegen
     def kp = new Properties()
