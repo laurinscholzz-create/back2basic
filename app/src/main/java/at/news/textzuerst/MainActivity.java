@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
             new Topic("Europäische Kultur", false, "Kunst, Feste, Traditionen", "Europa=gn:europäische Kultur"),
     };
     private static final int PER_FEED = 6;
-    // Updates kommen von GitHub Releases
+    // Updates: update.json im GitHub-Repo
     private static final String REPO = "laurinscholzz-create/back2basic";
 
     static class Item { String source, title, text, full, link, extra = "", origin = ""; }
@@ -139,14 +139,11 @@ public class MainActivity extends Activity {
     private void checkUpdate() {
         pool.execute(() -> {
             try {
-                JSONObject r = new JSONObject(get("https://api.github.com/repos/" + REPO + "/releases/latest"));
-                String tag = r.optString("tag_name").replace("v", "");
+                JSONObject r = new JSONObject(get("https://raw.githubusercontent.com/" + REPO + "/main/update.json"));
+                String tag = r.optString("version");
                 String mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                 if (!newer(tag, mine)) return;
-                JSONArray as = r.getJSONArray("assets");
-                String url = null;
-                for (int i = 0; i < as.length(); i++)
-                    if (as.getJSONObject(i).optString("name").endsWith(".apk")) url = as.getJSONObject(i).optString("browser_download_url");
+                String url = r.optString("apk", null);
                 if (url == null) return;
                 final String u = url;
                 ui.post(() -> showUpdate(tag, u));
