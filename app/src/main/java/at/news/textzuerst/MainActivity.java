@@ -68,13 +68,13 @@ public class MainActivity extends Activity {
         Topic(String n, boolean d, String hint, String... f) { name = n; def = d; this.hint = hint; feeds = f; }
     }
     private static final Topic[] TOPICS = {
-            new Topic("Nachrichten Österreich", true, "ORF, Der Standard",
+            new Topic("Nachrichten Österreich", false, "ORF, Der Standard",
                     "ORF=https://rss.orf.at/news.xml", "Der Standard=https://www.derstandard.at/rss"),
-            new Topic("Nachrichten Deutschland", true, "Tagesschau, NDR",
+            new Topic("Nachrichten Deutschland", false, "Tagesschau, NDR",
                     "Tagesschau=https://www.tagesschau.de/index~rss2.xml",
                     "NDR=https://www.ndr.de/nachrichten/index-rss.xml|https://www.ndr.de/home/index-rss.xml|https://www.ndr.de/nachrichten/info/index-rss.xml"),
-            new Topic("Heute vor X Jahren", true, "Wikipedia", "Heute vor=wiki"),
-            new Topic("Meine Stadt: aktuell", true, "was gerade bei dir passiert", "Stadt=gn:{CITY}"),
+            new Topic("Heute vor X Jahren", false, "Wikipedia", "Heute vor=wiki"),
+            new Topic("Meine Stadt: aktuell", false, "was gerade bei dir passiert", "Stadt=gn:{CITY}"),
             new Topic("Fakten über meine Umgebung", false, "Geschichte deiner Stadt", "Umgebung=gn:{CITY} Geschichte"),
             new Topic("Wissenschaft", false, "Spektrum, scinexx",
                     "Spektrum=https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "scinexx=https://www.scinexx.de/feed/"),
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
             new Topic("Mathe", false, "Neues aus der Mathematik", "Mathe=gn:Mathematik"),
             new Topic("Mathe-Facts", false, "verblüffende Zahlen & Fakten", "Mathe-Facts=gn:Mathematik Fakten OR Zahlen kurios"),
             new Topic("Mathe-Mysterien", false, "ungelöste Rätsel, Primzahlen …", "Mathe-Mysterien=gn:ungelöste Mathematik OR Millennium-Probleme OR Primzahlen Rätsel"),
-            new Topic("Entdecken", true, "die App sucht selbst neue Themen für dich", "Entdeckt=discover"),
+            new Topic("Entdecken", false, "die App sucht selbst neue Themen für dich", "Entdeckt=discover"),
             new Topic("Geschichte & Archäologie", false, "Funde, Epochen", "Geschichte=gn:Archäologie Geschichte"),
             new Topic("Psychologie", false, "Studien, Psyche", "Psychologie=gn:Psychologie"),
             new Topic("C. G. Jung", false, "Archetypen, Tiefenpsychologie", "C. G. Jung=gn:\"C. G. Jung\" OR Tiefenpsychologie"),
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     // Updates: update.json im GitHub-Repo
     private static final String REPO = "laurinscholzz-create/back2basic";
 
-    static class Item { String key = "", source, title, text, full, link, extra = "", origin = ""; }
+    static class Item { int group; String topic = "", key = "", source, title, text, full, link, extra = "", origin = ""; }
 
     // ---------- Looks ----------
     static class Theme {
@@ -135,8 +135,8 @@ public class MainActivity extends Activity {
             new Theme("Dunkel", 0xFF141414, 0xFF0B0B0B, 0xFF1E1E1E, 0xFFFFFFFF, 0xFFC4C4C4, 0xFF8A8A8A, 0xFFEF5350, 0xFFFF8A80, 0xFF2C2C2C, COND_B, SANS, false),
             new Theme("Neon", 0xFF0A0614, 0xFF000000, 0xFF140E24, 0xFFF1EBFF, 0xFFB9B2D6, 0xFF7C74A0, 0xFFB388FF, 0xFF4FC3F7, 0xFF2A2142, COND_B, SANS, false),
     };
-    private static final String[] FONT_NAMES = {"Serif", "Schreibmaschine", "Schmal", "Handschrift"};
-    private static final String[] FONT_FAM = {"serif", "serif-monospace", "sans-serif-condensed", "cursive"};
+    private static final String[] FONT_NAMES = {"Serif", "Schreibmaschine", "Schmal", "Handschrift", "Verspielt", "Kapitälchen", "Leicht", "Kräftig", "Mono"};
+    private static final String[] FONT_FAM = {"serif", "serif-monospace", "sans-serif-condensed", "cursive", "casual", "sans-serif-smallcaps", "sans-serif-light", "sans-serif-black", "monospace"};
     private Typeface hf, tf;
     private Theme th;
     private SharedPreferences prefs;
@@ -194,14 +194,33 @@ public class MainActivity extends Activity {
                 v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(dp(12), 0, dp(12), dp(8));
-        ((LinearLayout) status.getParent()).addView(b, 2, lp);
+        root.addView(b, 2, lp);
         b.setAlpha(0f);
         b.animate().alpha(1f).setDuration(400).start();
     }
 
+    // ---------- Navigation ----------
+    private String page = "feed", filter = null;
+    private int editing = -1;          // welche Notiz gerade offen ist (-2 = neu)
+    private boolean dirty = false;     // Themen geändert -> neu laden
+    private LinearLayout root;
+    private FrameLayout body;
+    private EditText editor;
+
     @Override
     public void onBackPressed() {
-        if (menu != null) closeMenu(); else super.onBackPressed();
+        if (menu != null) closeMenu();
+        else if (page.equals("edit")) { saveEditor(); go("notes"); }
+        else if (filter != null && page.equals("feed")) { filter = null; render(true); }
+        else if (!page.equals("feed")) go("feed");
+        else super.onBackPressed();
+    }
+
+    private void go(String p) {
+        if (page.equals("themes") && dirty) { dirty = false; page = p; buildNav(); load(); return; }
+        page = p;
+        buildNav();
+        render(true);
     }
 
     // ---------- Oberfläche ----------
@@ -211,7 +230,7 @@ public class MainActivity extends Activity {
         hf = fh < 0 ? th.head : Typeface.create(FONT_FAM[fh], Typeface.BOLD);
         tf = ft < 0 ? th.txt : Typeface.create(FONT_FAM[ft], Typeface.NORMAL);
         frame = new FrameLayout(this);
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         frame.setBackground(th.map ? new MapDrawable(th) : th.name.equals("Steampunk") ? new GearDrawable(th) : th.name.equals("Patina") ? new PatinaDrawable(th) :
                 new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{th.bgTop, th.bgBottom}));
@@ -221,7 +240,7 @@ public class MainActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(pad, dp(30), pad, dp(4));
+        bar.setPadding(pad, dp(28), pad, dp(2));
         TextView head = new TextView(this);
         head.setText("Back to Basic");
         head.setTextSize(28);
@@ -230,28 +249,72 @@ public class MainActivity extends Activity {
         bar.addView(head, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(pill("↻", true, v -> load()));
         bar.addView(space(8));
-        bar.addView(pill("☰", true, v -> openMenu()));
+        bar.addView(pill("✦", true, v -> openMenu()));
         root.addView(bar);
 
         status = new TextView(this);
-        status.setPadding(pad, 0, pad, dp(10));
+        status.setPadding(pad, 0, pad, dp(6));
         status.setTextColor(th.muted);
         status.setTextSize(12);
         status.setTypeface(tf);
         root.addView(status);
 
-        ScrollView sv = new ScrollView(this);
-        sv.setVerticalScrollBarEnabled(false);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(12), 0, dp(12), dp(40));
-        list.setLayoutTransition(new LayoutTransition());
-        sv.addView(list);
-        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        body = new FrameLayout(this);
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        nav = new LinearLayout(this);
+        root.addView(nav);
+        buildNav();
+
         frame.addView(root);
         setContentView(frame);
         frame.setAlpha(0f);
         frame.animate().alpha(1f).setDuration(350).start();
+    }
+
+    private LinearLayout nav;
+    private void buildNav() {
+        nav.removeAllViews();
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(dp(10), dp(8), dp(10), dp(10));
+        LinearLayout in = new LinearLayout(this);
+        in.setPadding(dp(8), dp(6), dp(8), dp(6));
+        in.setBackground(new BlobDrawable(7, getResources().getDisplayMetrics().density, blend(th.card, th.accent, 0.12f), th.card, th.line));
+        String[][] tabs = {{"feed", "Feed"}, {"themes", "Themen"}, {"notes", "Notizen"}};
+        for (String[] t : tabs) {
+            boolean on = page.equals(t[0]) || (t[0].equals("notes") && page.equals("edit"));
+            TextView b = pill(t[1], on, v -> { if (page.equals("edit")) saveEditor(); filter = null; go(t[0]); });
+            b.setTextSize(15);
+            if (!on) ((GradientDrawable) b.getBackground()).setStroke(0, 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            in.addView(b, lp);
+        }
+        nav.addView(in, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private ScrollView scroller() {
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(12), dp(4), dp(12), dp(30));
+        list.setLayoutTransition(new LayoutTransition());
+        sv.addView(list);
+        return sv;
+    }
+
+    private void render(boolean animate) {
+        body.removeAllViews();
+        View v;
+        if (page.equals("themes")) v = themesPage();
+        else if (page.equals("notes")) v = notesPage();
+        else if (page.equals("edit")) v = editorPage();
+        else v = feedPage(animate);
+        body.addView(v);
+        v.setAlpha(0f);
+        v.setTranslationX(dp(12));
+        v.animate().alpha(1f).translationX(0).setInterpolator(new DecelerateInterpolator()).setDuration(300).start();
     }
 
     private View space(int w) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(dp(w), 1)); return v; }
@@ -275,7 +338,338 @@ public class MainActivity extends Activity {
 
     private boolean isOn(Topic t) { return prefs.getBoolean("t:" + t.name, t.def); }
 
-    // ---------- Menü (gleitet weich von unten herein) ----------
+    // Zeilenumbrechende Anordnung für Themen-Chips
+    static class Flow extends android.view.ViewGroup {
+        final int gap;
+        Flow(android.content.Context c, int gap) { super(c); this.gap = gap; }
+        @Override protected void onMeasure(int ws, int hs) {
+            int max = MeasureSpec.getSize(ws) - getPaddingLeft() - getPaddingRight(), x = 0, y = 0, row = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                c.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED);
+                if (x + c.getMeasuredWidth() > max && x > 0) { x = 0; y += row + gap; row = 0; }
+                x += c.getMeasuredWidth() + gap;
+                row = Math.max(row, c.getMeasuredHeight());
+            }
+            setMeasuredDimension(MeasureSpec.getSize(ws), y + row + getPaddingTop() + getPaddingBottom());
+        }
+        @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
+            int max = r - l - getPaddingLeft() - getPaddingRight(), x = 0, y = 0, row = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                if (x + c.getMeasuredWidth() > max && x > 0) { x = 0; y += row + gap; row = 0; }
+                c.layout(getPaddingLeft() + x, getPaddingTop() + y, getPaddingLeft() + x + c.getMeasuredWidth(), getPaddingTop() + y + c.getMeasuredHeight());
+                x += c.getMeasuredWidth() + gap;
+                row = Math.max(row, c.getMeasuredHeight());
+            }
+        }
+    }
+
+    // ---------- Feed: nach Themen sortiert ----------
+    private View feedPage(boolean animate) {
+        ScrollView sv = scroller();
+        // Themen-Leiste: "Alle" oder nur ein Thema
+        List<String> topics = new ArrayList<>();
+        for (Item it : items) if (!topics.contains(it.topic)) topics.add(it.topic);
+        LinearLayout chips = new LinearLayout(this);
+        chips.addView(pill("Alle", filter == null, v -> { filter = null; render(true); }));
+        for (String t : topics) {
+            chips.addView(space(6));
+            TextView ch = pill(t, t.equals(filter), v -> { filter = t; render(true); });
+            int cc = gcol(groupOf(t));
+            ch.setTextColor(t.equals(filter) ? cc : blend(cc, th.muted, 0.35f));
+            ((GradientDrawable) ch.getBackground()).setStroke(dp(1), t.equals(filter) ? cc : (cc & 0x00FFFFFF) | 0x55000000);
+            chips.addView(ch);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(chips);
+        list.addView(hs);
+
+        int shown = 0, i = 0;
+        for (String t : topics) {
+            if (filter != null && !t.equals(filter)) continue;
+            List<Item> its = new ArrayList<>();
+            for (Item it : items) if (it.topic.equals(t)) its.add(it);
+            list.addView(section(t));
+            int max = filter == null ? 3 : its.size();
+            for (int k = 0; k < Math.min(max, its.size()); k++) {
+                View v = card(its.get(k), shown);
+                list.addView(v);
+                shown++;
+                if (animate) {
+                    v.setAlpha(0f);
+                    v.setTranslationY(dp(20));
+                    v.animate().alpha(1f).translationY(0).setStartDelay(Math.min(i++, 10) * 50L)
+                            .setInterpolator(new DecelerateInterpolator()).setDuration(420).start();
+                }
+            }
+            if (its.size() > max) {
+                TextView more = pill("Mehr zu " + t + " (" + (its.size() - max) + ")", false, v -> { filter = t; render(true); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.gravity = Gravity.END;
+                lp.setMargins(0, dp(2), dp(8), dp(6));
+                list.addView(more, lp);
+            }
+        }
+        status.setText(items.isEmpty() ? "Lade deinen Feed …" : shown + " Meldungen · antippen für mehr. " + err);
+        return sv;
+    }
+
+    private View section(String t) {
+        int col = gcol(groupOf(t));
+        LinearLayout s = new LinearLayout(this);
+        s.setGravity(Gravity.CENTER_VERTICAL);
+        s.setPadding(dp(8), dp(18), dp(8), dp(4));
+        TextView h = new TextView(this);
+        h.setText(t);
+        h.setTextSize(19);
+        h.setTypeface(hf);
+        h.setTextColor(col);
+        s.addView(h);
+        View line = new View(this);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{col & 0x88FFFFFF, 0x00000000});
+        g.setCornerRadius(dp(2));
+        line.setBackground(g);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(2), 1);
+        lp.setMargins(dp(12), dp(4), 0, 0);
+        s.addView(line, lp);
+        return s;
+    }
+
+    // ---------- Themen-Seite ----------
+    private View themesPage() {
+        ScrollView sv = scroller();
+        list.setPadding(dp(20), dp(4), dp(20), dp(30));
+        list.addView(label("Was interessiert dich?", 22, th.title, hf));
+        list.addView(label("Antippen zum An- und Ausschalten.", 13, th.muted, tf));
+        for (int gi = 0; gi < GROUPS.length - 1; gi++) {
+            final int col = gcol(gi);
+            TextView gh = label(GROUPS[gi][0], 15, col, hf);
+            gh.setPadding(dp(4), dp(14), 0, dp(6));
+            list.addView(gh);
+            Flow f = new Flow(this, dp(8));
+            for (Topic t : TOPICS) {
+                if (groupOf(t.name) != gi) continue;
+                TextView c = pill(t.name, false, null);
+                Runnable paint = () -> {
+                    boolean on = isOn(t);
+                    c.setTextColor(on ? col : th.muted);
+                    GradientDrawable g = (GradientDrawable) c.getBackground();
+                    g.setStroke(dp(1), on ? col : th.line);
+                    g.setColor(on ? (col & 0x00FFFFFF) | 0x26000000 : 0);
+                };
+                paint.run();
+                c.setOnClickListener(v -> {
+                    prefs.edit().putBoolean("t:" + t.name, !isOn(t)).apply();
+                    dirty = true;
+                    paint.run();
+                    c.animate().scaleX(1.08f).scaleY(1.08f).setDuration(120).withEndAction(() -> c.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start();
+                });
+                f.addView(c);
+            }
+            if (gi == 3) { TextView yt = pill("YouTube (bald, braucht KI)", false, null); yt.setAlpha(0.45f); f.addView(yt); }
+            list.addView(f);
+        }
+
+        list.addView(label("Eigene Begriffe", 18, th.title, hf));
+        Flow own = new Flow(this, dp(8));
+        Runnable[] fillOwn = new Runnable[1];
+        fillOwn[0] = () -> {
+            own.removeAllViews();
+            for (String o : ownTerms()) own.addView(pill(o + "  ×", true, v -> {
+                List<String> l = ownTerms(); l.remove(o); saveOwn(l); dirty = true; fillOwn[0].run();
+            }));
+        };
+        fillOwn[0].run();
+        list.addView(own);
+        LinearLayout addRow = new LinearLayout(this);
+        addRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText in = field("z. B. Stoizismus, Mondfahrt", "");
+        addRow.addView(in, new LinearLayout.LayoutParams(0, -2, 1));
+        addRow.addView(space(8));
+        addRow.addView(pill("+", true, v -> {
+            String w = in.getText().toString().trim();
+            if (w.length() > 1) { List<String> l = ownTerms(); for (String p : w.split(",")) if (p.trim().length() > 1 && !l.contains(p.trim())) l.add(p.trim()); saveOwn(l); dirty = true; in.setText(""); fillOwn[0].run(); }
+        }));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+        alp.topMargin = dp(8);
+        list.addView(addRow, alp);
+
+        list.addView(label("Vorschläge", 13, th.muted, tf));
+        Flow sug = new Flow(this, dp(8));
+        Random sr = new Random();
+        Set<String> used = new HashSet<>();
+        for (int i = 0; i < 6; i++) {
+            String q = DISCOVER[sr.nextInt(DISCOVER.length)];
+            if (!used.add(q)) continue;
+            sug.addView(pill("+ " + q, false, v -> {
+                List<String> l = ownTerms(); if (!l.contains(q)) l.add(q); saveOwn(l); dirty = true; fillOwn[0].run(); v.setAlpha(0.3f);
+            }));
+        }
+        list.addView(sug);
+
+        list.addView(label("Deine Stadt", 18, th.title, hf));
+        EditText city = field("Stadt", prefs.getString("city", "Graz"));
+        city.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(android.text.Editable e) { prefs.edit().putString("city", e.toString().trim()).apply(); dirty = true; }
+        });
+        list.addView(city);
+
+        TextView done = pill("Feed laden", true, v -> go("feed"));
+        done.setTextSize(16);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
+        dlp.topMargin = dp(22);
+        list.addView(done, dlp);
+        status.setText("Themen wählen");
+        return sv;
+    }
+
+    private EditText field(String hint, String val) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setText(val);
+        e.setSingleLine(true);
+        e.setTextColor(th.title);
+        e.setHintTextColor(th.muted);
+        e.setTypeface(tf);
+        e.setTextSize(15);
+        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(24)); g.setStroke(dp(1), th.line); g.setColor(0x14FFFFFF);
+        e.setBackground(g);
+        e.setPadding(dp(16), dp(10), dp(16), dp(10));
+        return e;
+    }
+
+    private List<String> ownTerms() {
+        List<String> l = new ArrayList<>();
+        for (String o : prefs.getString("own", "").split(",")) if (o.trim().length() > 1) l.add(o.trim());
+        return l;
+    }
+    private void saveOwn(List<String> l) { prefs.edit().putString("own", String.join(", ", l)).apply(); }
+
+    // ---------- Notizen ----------
+    private JSONArray notes() {
+        try { return new JSONArray(prefs.getString("notes", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+    private void saveNotes(JSONArray a) { prefs.edit().putString("notes", a.toString()).apply(); }
+
+    private void addNote(String text) {
+        try {
+            JSONArray a = notes();
+            JSONArray n = new JSONArray();
+            n.put(new JSONObject().put("t", text).put("d", System.currentTimeMillis()));
+            for (int i = 0; i < a.length(); i++) n.put(a.get(i));
+            saveNotes(n);
+        } catch (Exception ignored) { }
+    }
+
+    private View notesPage() {
+        ScrollView sv = scroller();
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(8), 0, dp(8), 0);
+        TextView h = label("Notizen", 22, th.title, hf);
+        top.addView(h, new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(pill("+ Neu", true, v -> { editing = -2; go("edit"); }));
+        list.addView(top);
+        JSONArray a = notes();
+        if (a.length() == 0) {
+            TextView e = label("Noch leer. Tipp auf „+ Neu“ oder bei einem Artikel auf „Notiz“.", 14, th.muted, tf);
+            e.setPadding(dp(8), dp(16), dp(8), 0);
+            list.addView(e);
+        }
+        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            String txt = o.optString("t");
+            String[] lines = txt.split("\n", 2);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(dp(24), dp(18), dp(24), dp(18));
+            c.setBackground(new BlobDrawable(txt.hashCode() + i, getResources().getDisplayMetrics().density, blend(th.card, th.accent, 0.07f), th.card, th.line));
+            TextView d = label(df.format(new java.util.Date(o.optLong("d"))), 11, th.accent, hf);
+            d.setPadding(0, 0, 0, 0);
+            c.addView(d);
+            TextView t = label(lines[0].isEmpty() ? "Ohne Titel" : lines[0], 18, th.title, hf);
+            t.setPadding(0, dp(2), 0, 0);
+            c.addView(t);
+            if (lines.length > 1 && !lines[1].trim().isEmpty()) {
+                TextView p = label(lines[1].trim(), 14, th.body, tf);
+                p.setMaxLines(2);
+                p.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                c.addView(p);
+            }
+            final int idx = i;
+            c.setOnClickListener(v -> { editing = idx; go("edit"); });
+            c.setOnLongClickListener(v -> {
+                new android.app.AlertDialog.Builder(this).setMessage("Notiz löschen?")
+                        .setPositiveButton("Löschen", (dl, w) -> {
+                            JSONArray n = new JSONArray(), cur = notes();
+                            for (int k = 0; k < cur.length(); k++) if (k != idx) n.put(cur.opt(k));
+                            saveNotes(n);
+                            render(false);
+                        }).setNegativeButton("Abbrechen", null).show();
+                return true;
+            });
+            list.addView(c, cardParams(i));
+        }
+        status.setText(a.length() + " Notizen · lange drücken zum Löschen");
+        return sv;
+    }
+
+    private View editorPage() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(16), dp(4), dp(16), dp(8));
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(pill("← Notizen", false, v -> { saveEditor(); go("notes"); }));
+        top.addView(space(8));
+        View sp = new View(this);
+        top.addView(sp, new LinearLayout.LayoutParams(0, 1, 1));
+        top.addView(pill("Fertig", true, v -> { saveEditor(); go("notes"); }));
+        l.addView(top);
+        editor = new EditText(this);
+        editor.setGravity(Gravity.TOP);
+        editor.setHint("Titel\nDeine Gedanken …");
+        editor.setTextColor(th.title);
+        editor.setHintTextColor(th.muted);
+        editor.setTypeface(tf);
+        editor.setTextSize(17);
+        editor.setLineSpacing(0, 1.2f);
+        editor.setPadding(dp(24), dp(20), dp(24), dp(20));
+        editor.setBackground(new BlobDrawable(99, getResources().getDisplayMetrics().density, blend(th.card, th.accent, 0.05f), th.card, th.line));
+        if (editing >= 0) editor.setText(notes().optJSONObject(editing) != null ? notes().optJSONObject(editing).optString("t") : "");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
+        lp.topMargin = dp(10);
+        l.addView(editor, lp);
+        status.setText("Erste Zeile = Titel");
+        editor.requestFocus();
+        return l;
+    }
+
+    private void saveEditor() {
+        if (editor == null) return;
+        String t = editor.getText().toString().trim();
+        try {
+            JSONArray a = notes();
+            if (editing >= 0 && editing < a.length()) {
+                if (t.isEmpty()) {
+                    JSONArray n = new JSONArray();
+                    for (int k = 0; k < a.length(); k++) if (k != editing) n.put(a.opt(k));
+                    saveNotes(n);
+                } else { a.getJSONObject(editing).put("t", t); saveNotes(a); }
+            } else if (!t.isEmpty()) addNote(t);
+        } catch (Exception ignored) { }
+        editor = null;
+        editing = -1;
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(frame.getWindowToken(), 0);
+    }
+
+    // ---------- Menü ✦: Schrift + Look (gleitet weich von unten herein) ----------
     private void openMenu() {
         if (menu != null) return;
         FrameLayout dim = new FrameLayout(this);
@@ -298,122 +692,54 @@ public class MainActivity extends Activity {
         glp.gravity = Gravity.CENTER_HORIZONTAL; glp.bottomMargin = dp(12);
         sheet.addView(grip, glp);
 
-        ScrollView sv = new ScrollView(this);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(c);
-
-        c.addView(label("Was interessiert dich?", 22, th.title, hf));
-        c.addView(label("Ankreuzen, was in deinem Feed landen soll.", 13, th.muted, tf));
-        Set<String> before = new HashSet<>();
-        for (Topic t : TOPICS) if (isOn(t)) before.add(t.name);
-        for (Topic t : TOPICS) c.addView(check(t.name, t.hint, isOn(t), true, on -> prefs.edit().putBoolean("t:" + t.name, on).apply()));
-        c.addView(check("YouTube-Zusammenfassungen", "kommt später, braucht KI", false, false, on -> { }));
-
-        c.addView(label("Eigene Themen", 16, th.title, hf));
-        EditText own = new EditText(this);
-        own.setHint("z. B. Stoizismus, Mondfahrt, Tee");
-        own.setText(prefs.getString("own", ""));
-        own.setTextColor(th.title);
-        own.setHintTextColor(th.muted);
-        own.setTypeface(tf);
-        own.setTextSize(15);
-        GradientDrawable eg = new GradientDrawable(); eg.setCornerRadius(dp(24)); eg.setStroke(dp(1), th.line); eg.setColor(0x14FFFFFF);
-        own.setBackground(eg);
-        own.setPadding(dp(16), dp(10), dp(16), dp(10));
-        c.addView(own);
-
-        c.addView(label("Vorschläge für dich (antippen zum Hinzufügen)", 13, th.muted, tf));
-        LinearLayout sug = new LinearLayout(this);
-        Random sr = new Random();
-        Set<String> used = new HashSet<>();
-        for (int i = 0; i < 4; i++) {
-            String q = DISCOVER[sr.nextInt(DISCOVER.length)];
-            if (!used.add(q)) continue;
-            sug.addView(pill("+ " + q, false, v -> {
-                String cur = own.getText().toString().trim();
-                own.setText(cur.isEmpty() ? q : cur + ", " + q);
-                v.setAlpha(0.35f);
-            }));
-            sug.addView(space(6));
-        }
-        android.widget.HorizontalScrollView ss = new android.widget.HorizontalScrollView(this);
-        ss.setHorizontalScrollBarEnabled(false);
-        ss.addView(sug);
-        c.addView(ss);
-
-        c.addView(label("Deine Stadt", 16, th.title, hf));
-        EditText city = new EditText(this);
-        city.setText(prefs.getString("city", "Graz"));
-        city.setTextColor(th.title);
-        city.setTypeface(tf);
-        city.setTextSize(15);
-        GradientDrawable cg = new GradientDrawable(); cg.setCornerRadius(dp(24)); cg.setStroke(dp(1), th.line); cg.setColor(0x14FFFFFF);
-        city.setBackground(cg);
-        city.setPadding(dp(16), dp(10), dp(16), dp(10));
-        c.addView(city);
-
-        Runnable save = () -> prefs.edit().putString("own", own.getText().toString().trim())
-                .putString("city", city.getText().toString().trim()).apply();
         for (int which = 0; which < 2; which++) {
             final String key = which == 0 ? "fh" : "ft";
             c.addView(label(which == 0 ? "Schrift Überschriften" : "Schrift Text", 16, th.title, hf));
-            LinearLayout fr = new LinearLayout(this);
+            Flow fr = new Flow(this, dp(6));
             int cur = prefs.getInt(key, -1);
             for (int i = -1; i < FONT_NAMES.length; i++) {
                 final int k = i;
-                TextView pl = pill(i < 0 ? "Look-Standard" : FONT_NAMES[i], cur == i, v -> {
-                    save.run();
+                TextView pl = pill(i < 0 ? "Standard" : FONT_NAMES[i], cur == i, v -> {
                     prefs.edit().putInt(key, k).apply();
-                    menu = null; build(); show(false); if (updUrl != null) showUpdate(updTag, updUrl); openMenu();
+                    rebuild(true);
                 });
                 if (i >= 0) pl.setTypeface(Typeface.create(FONT_FAM[i], which == 0 ? Typeface.BOLD : Typeface.NORMAL));
                 fr.addView(pl);
-                fr.addView(space(6));
             }
-            android.widget.HorizontalScrollView fs = new android.widget.HorizontalScrollView(this);
-            fs.setHorizontalScrollBarEnabled(false);
-            fs.addView(fr);
-            c.addView(fs);
+            c.addView(fr);
         }
-
         c.addView(label("Look", 16, th.title, hf));
-        LinearLayout looks = new LinearLayout(this);
-        looks.setOrientation(LinearLayout.HORIZONTAL);
+        Flow looks = new Flow(this, dp(6));
         for (int i = 0; i < THEMES.length; i++) {
             final int k = i;
             looks.addView(pill(THEMES[i].name, THEMES[i] == th, v -> {
                 prefs.edit().putInt("look", k).apply();
-                save.run();
-                th = THEMES[k]; menu = null; build(); show(false); if (updUrl != null) showUpdate(updTag, updUrl); openMenu();
+                th = THEMES[k];
+                rebuild(true);
             }));
-            looks.addView(space(6));
         }
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(looks);
-        c.addView(hs);
+        c.addView(looks);
+        sheet.addView(c);
 
-        TextView done = pill("Fertig", true, v -> {
-            save.run();
-            closeMenu();
-            load();
-        });
-        done.setTextSize(16);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
-        dlp.topMargin = dp(18);
-        c.addView(done, dlp);
-
-        sheet.addView(sv);
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-1, (int) (getResources().getDisplayMetrics().heightPixels * 0.82f));
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-1, -2);
         slp.gravity = Gravity.BOTTOM;
         dim.addView(sheet, slp);
         frame.addView(dim);
         menu = dim;
         dim.setAlpha(0f);
         dim.animate().alpha(1f).setDuration(250).start();
-        sheet.setTranslationY(dp(500));
+        sheet.setTranslationY(dp(400));
         sheet.animate().translationY(0).setInterpolator(new DecelerateInterpolator(2f)).setDuration(420).start();
+    }
+
+    private void rebuild(boolean reopenMenu) {
+        menu = null;
+        build();
+        render(false);
+        if (updUrl != null) showUpdate(updTag, updUrl);
+        if (reopenMenu) openMenu();
     }
 
     private void closeMenu() {
@@ -421,42 +747,6 @@ public class MainActivity extends Activity {
         menu = null;
         if (m == null) return;
         m.animate().alpha(0f).setDuration(220).withEndAction(() -> frame.removeView(m)).start();
-    }
-
-    interface OnCheck { void on(boolean b); }
-
-    private View check(String name, String hint, boolean on, boolean enabled, OnCheck l) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(10), dp(10), dp(10));
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(26));
-        row.setBackground(g);
-        LinearLayout txt = new LinearLayout(this);
-        txt.setOrientation(LinearLayout.VERTICAL);
-        TextView n = label(name, 16, enabled ? th.title : th.muted, hf);
-        n.setPadding(0, 0, 0, 0);
-        txt.addView(n);
-        TextView h = label(hint, 12, th.muted, tf);
-        h.setPadding(0, 0, 0, 0);
-        if (!hint.isEmpty()) txt.addView(h);
-        row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
-        CheckBox cb = new CheckBox(this);
-        cb.setChecked(on);
-        cb.setEnabled(enabled);
-        cb.setButtonTintList(android.content.res.ColorStateList.valueOf(th.accent));
-        row.addView(cb);
-        Runnable paint = () -> {
-            g.setColor(cb.isChecked() ? (th.accent & 0x00FFFFFF) | 0x22000000 : 0x0AFFFFFF);
-            g.setStroke(dp(1), cb.isChecked() ? th.accent : th.line);
-        };
-        paint.run();
-        cb.setOnCheckedChangeListener((b, v) -> { paint.run(); l.on(v); });
-        if (enabled) row.setOnClickListener(v -> cb.toggle());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(8);
-        row.setLayoutParams(lp);
-        return row;
     }
 
     private TextView label(String s, int size, int color, Typeface tf) {
@@ -472,19 +762,21 @@ public class MainActivity extends Activity {
     // ---------- Laden ----------
     private void load() {
         status.setText("Lade deinen Feed …");
-        list.removeAllViews();
         // Quellen der gewählten Interessen + eigene Themen
         Map<String, String> feeds = new LinkedHashMap<>();
+        Map<String, String> topicOf = new java.util.HashMap<>();
         List<String> words = new ArrayList<>();
-        for (Topic t : TOPICS) if (isOn(t)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1].replace("{CITY}", prefs.getString("city", "Graz"))); }
+        for (Topic t : TOPICS) if (isOn(t)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1].replace("{CITY}", prefs.getString("city", "Graz"))); topicOf.put(kv[0], t.name); }
         for (String o : prefs.getString("own", "").split(",")) {
             o = o.trim();
-            if (o.length() > 1) { feeds.put(o, "gn:" + o); words.add(Pattern.quote(o)); }
+            if (o.length() > 1) { feeds.put(o, "gn:" + o); topicOf.put(o, o); words.add(Pattern.quote(o)); }
         }
         for (Topic t : TOPICS) if (isOn(t) && t.feeds[0].contains("gn:")) words.add(Pattern.quote(t.name.split(" ")[0]));
         hl = Pattern.compile("(\\b\\d[\\d.,]*\\s?(%|Prozent|Euro|Millionen|Milliarden|Jahre|Jahren)?)" +
                 (words.isEmpty() ? "" : "|(" + String.join("|", words) + ")"), Pattern.CASE_INSENSITIVE);
-        if (feeds.isEmpty()) { status.setText("Nichts angekreuzt. Tipp auf ☰."); return; }
+        if (feeds.isEmpty()) { items = new ArrayList<>(); page = "themes"; buildNav(); render(true); status.setText("Wähl zuerst deine Themen"); return; }
+        items = new ArrayList<>();
+        if (page.equals("feed")) render(false);
         pool.execute(() -> {
             Map<String, List<Item>> got = new LinkedHashMap<>();
             StringBuilder e = new StringBuilder();
@@ -506,7 +798,8 @@ public class MainActivity extends Activity {
                         if (!g.isEmpty()) break;
                     } catch (Exception ignored) { }
                 }
-                for (Item it : g) it.key = f.getKey();
+                String tp = topicOf.containsKey(f.getKey()) ? topicOf.get(f.getKey()) : f.getKey();
+                for (Item it : g) { it.key = f.getKey(); it.topic = tp; it.group = groupOf(tp); }
                 if (g.isEmpty()) e.append(f.getKey()).append(" nicht erreichbar. ");
                 else got.put(f.getKey(), g);
             }
@@ -523,25 +816,10 @@ public class MainActivity extends Activity {
                     score.put(it, (i + 0.5f) / (1f + 0.35f * w));
                 }
             }
-            java.util.Collections.sort(mixed, (a, b2) -> Float.compare(score.get(a), score.get(b2)));
-            ui.post(() -> { items = mixed; err = e.toString(); show(true); });
+            // sortiert: nach Gruppe, darin nach Lern-Gewicht
+            java.util.Collections.sort(mixed, (a, b2) -> a.group != b2.group ? a.group - b2.group : Float.compare(score.get(a), score.get(b2)));
+            ui.post(() -> { items = mixed; err = e.toString(); if (page.equals("feed")) render(true); });
         });
-    }
-
-    private void show(boolean animate) {
-        status.setText(items.size() + " Meldungen · antippen für mehr. " + err);
-        list.removeAllViews();
-        int i = 0;
-        for (Item it : items) {
-            View v = card(it);
-            list.addView(v);
-            if (animate) {
-                v.setAlpha(0f);
-                v.setTranslationY(dp(24));
-                v.animate().alpha(1f).translationY(0).setStartDelay(Math.min(i++, 10) * 60L)
-                        .setInterpolator(new DecelerateInterpolator()).setDuration(450).start();
-            }
-        }
     }
 
     private boolean learn(Item it, int n) {
@@ -587,13 +865,60 @@ public class MainActivity extends Activity {
         return sp;
     }
 
-    private View card(Item it) {
+    // ---------- Themen-Gruppen mit eigener Farbe ----------
+    private static final String[][] GROUPS = {
+            {"Nachrichten", "Nachrichten Österreich", "Nachrichten Deutschland", "Meine Stadt: aktuell"},
+            {"Geschichte", "Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Kelten"},
+            {"Wissen", "Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien"},
+            {"Geist & Seele", "Psychologie", "C. G. Jung", "Spiritualität", "Religionen weltweit", "Buddhismus", "Christentum", "Islam", "Judentum", "Hinduismus", "Taoismus", "Naturreligionen"},
+            {"Gesundheit", "TCM", "Medizin & Gesundheit"},
+            {"Kultur", "Chinesische Kultur", "Asiatische Kultur", "Europäische Kultur"},
+            {"Technik", "KI & Technik"},
+            {"Entdecken", "Entdecken"},
+            {"Eigene"}};
+    private static final int[] GROUP_COL = {0xFFD4A24C, 0xFFC8743E, 0xFF5FB3A6, 0xFFA486D6, 0xFF86B862, 0xFFD06A6A, 0xFF6A9BE0, 0xFFE08FB0, 0xFFD8C890};
+
+    private static int groupOf(String topic) {
+        for (int g = 0; g < GROUPS.length; g++) for (int i = 1; i < GROUPS[g].length; i++) if (GROUPS[g][i].equals(topic)) return g;
+        return GROUPS.length - 1;
+    }
+    private int gcol(int g) {
+        return th.map ? blend(GROUP_COL[g], 0xFF3B2412, 0.45f) : GROUP_COL[g];
+    }
+
+    private LinearLayout.LayoutParams cardParams(int i) {
+        // leicht versetzt, damit es organisch fließt
+        int[] off = {0, 6, 2, 8, 4};
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(off[i % 5]), dp(6), dp(off[(i + 2) % 5]), dp(6));
+        return lp;
+    }
+
+    private static String teaser(String s) {
+        if (s == null || s.isEmpty()) return "";
+        if (s.length() <= 90) return s;
+        int cut = s.lastIndexOf(' ', 86);
+        return s.substring(0, cut > 40 ? cut : 86) + " …";
+    }
+
+    private CharSequence dropCap(String s, int col) {
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(mark(s));
+        if (b.length() > 1) {
+            b.setSpan(new android.text.style.RelativeSizeSpan(1.45f), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setSpan(new ForegroundColorSpan(col), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setSpan(new StyleSpan(Typeface.BOLD), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return b;
+    }
+
+    // Artikel in Stufen: Anreißer -> Vorschau -> Mehr -> Ganzer Artikel
+    private View card(Item it, int idx) {
+        int col = gcol(it.group);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(20), dp(16), dp(20), dp(16));
         c.setBackground(new BlobDrawable(it.title.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, th.accent, 0.07f), th.card, th.line));
-        c.setPadding(dp(24), dp(20), dp(24), dp(20));
+                blend(th.card, col, 0.10f), th.card, (col & 0x00FFFFFF) | 0x66000000));
+        c.setPadding(dp(24), dp(18), dp(24), dp(18));
         LayoutTransition lt = new LayoutTransition();
         lt.enableTransitionType(LayoutTransition.CHANGING);
         c.setLayoutTransition(lt);
@@ -602,72 +927,82 @@ public class MainActivity extends Activity {
         src.setText((it.origin.isEmpty() ? it.source : it.source + " · " + it.origin).toUpperCase());
         src.setTextSize(11);
         src.setLetterSpacing(0.12f);
-        src.setTextColor(th.accent);
+        src.setTextColor(col);
         src.setTypeface(hf);
         c.addView(src);
 
         TextView t = new TextView(this);
         t.setText(markTitle(it.title));
-        t.setTextSize(21);
+        t.setTextSize(20);
         t.setTypeface(hf);
         t.setTextColor(th.title);
         t.setLineSpacing(0, 1.05f);
-        t.setPadding(0, dp(4), 0, 0);
+        t.setPadding(0, dp(3), 0, 0);
         c.addView(t);
 
+        // Stufe 0: Anreißer-Zeile
+        TextView tz = new TextView(this);
+        tz.setText(teaser(it.text));
+        tz.setTextSize(14);
+        tz.setTypeface(tf, Typeface.ITALIC);
+        tz.setTextColor(th.muted);
+        tz.setMaxLines(1);
+        tz.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tz.setPadding(0, dp(4), 0, 0);
+        if (!it.text.isEmpty()) c.addView(tz);
+
+        // Stufe 1/2: Vorschau bzw. mehr Text
         TextView d = new TextView(this);
-        d.setText(mark(it.text));
         d.setTextSize(15);
         d.setTypeface(tf);
         d.setTextColor(th.body);
-        d.setLineSpacing(0, 1.15f);
-        d.setPadding(0, dp(6), 0, 0);
-        if (!it.text.isEmpty()) c.addView(d);
+        d.setLineSpacing(0, 1.18f);
+        d.setPadding(0, dp(8), 0, 0);
+        d.setVisibility(View.GONE);
+        c.addView(d);
 
-        TextView l = new TextView(this);
-        l.setText("Quelle");
-        l.setTextSize(13);
-        l.setTypeface(hf);
-        l.setTextColor(th.accent);
-        l.setPadding(dp(14), dp(6), dp(14), dp(6));
-        GradientDrawable lg = new GradientDrawable(); lg.setCornerRadius(dp(30)); lg.setStroke(dp(1), th.line);
-        l.setBackground(lg);
-        l.setVisibility(View.GONE);
-        l.setOnClickListener(v -> { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); });
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
-        llp.topMargin = dp(12);
-        // Quelle + Instagram-Hashtag zum Thema nebeneinander
-        TextView ig = new TextView(this);
-        ig.setText("Instagram #" + igTag(it));
-        ig.setTextSize(13);
-        ig.setTypeface(hf);
-        ig.setTextColor(th.accent);
-        ig.setPadding(dp(14), dp(6), dp(14), dp(6));
-        GradientDrawable ib = new GradientDrawable(); ib.setCornerRadius(dp(30)); ib.setStroke(dp(1), th.line);
-        ig.setBackground(ib);
-        ig.setOnClickListener(v -> startAct(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.instagram.com/explore/tags/" + igTag(it) + "/"))));
-        LinearLayout links = new LinearLayout(this);
-        links.setVisibility(View.GONE);
-        links.addView(l);
-        links.addView(space(8));
-        links.addView(ig);
-        l.setVisibility(View.VISIBLE);
-        c.addView(links, llp);
+        Flow acts = new Flow(this, dp(8));
+        acts.setVisibility(View.GONE);
+        acts.setPadding(0, dp(12), 0, 0);
+        int[] stage = {0};
+        TextView more = pill("Mehr anzeigen", true, null);
+        more.setOnClickListener(v -> {
+            if (stage[0] == 1 && it.full.length() > it.text.length() + 20) {
+                stage[0] = 2;
+                d.setText(dropCap(it.full, col));
+                more.setText("Ganzer Artikel");
+                learn(it, 1);
+            } else { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); }
+        });
+        acts.addView(more);
+        acts.addView(pill("Notiz", false, v -> {
+            addNote(it.title + "\n" + it.text + "\n" + it.link);
+            ((TextView) v).setText("Gemerkt ✓");
+        }));
+        acts.addView(pill("Instagram", false, v -> startAct(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.instagram.com/explore/tags/" + igTag(it) + "/")))));
+        c.addView(acts);
 
         c.setOnClickListener(v -> {
-            boolean open = links.getVisibility() == View.VISIBLE;
-            if (!open) learn(it, 1);
-            links.setVisibility(open ? View.GONE : View.VISIBLE);
-            d.setText(mark(open ? it.text : it.full));
-            if (d.getParent() == null && !open && !it.full.isEmpty()) c.addView(d, 2);
-            c.animate().scaleX(open ? 1f : 1.01f).scaleY(open ? 1f : 1.01f).setDuration(200).withEndAction(
-                    () -> c.animate().scaleX(1f).scaleY(1f).setDuration(200).start()).start();
+            if (stage[0] == 0) {
+                stage[0] = 1;
+                learn(it, 1);
+                tz.setVisibility(View.GONE);
+                String pv = it.text.isEmpty() ? it.full : it.text;
+                d.setText(dropCap(pv, col));
+                d.setVisibility(pv.isEmpty() ? View.GONE : View.VISIBLE);
+                more.setText(it.full.length() > it.text.length() + 20 ? "Mehr anzeigen" : "Ganzer Artikel");
+                acts.setVisibility(View.VISIBLE);
+            } else {
+                stage[0] = 0;
+                tz.setVisibility(it.text.isEmpty() ? View.GONE : View.VISIBLE);
+                d.setVisibility(View.GONE);
+                acts.setVisibility(View.GONE);
+            }
+            c.animate().scaleX(1.012f).scaleY(1.012f).setDuration(160).withEndAction(
+                    () -> c.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
         });
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(7), 0, dp(7));
-        c.setLayoutParams(lp);
+        c.setLayoutParams(cardParams(idx));
         return c;
     }
 
