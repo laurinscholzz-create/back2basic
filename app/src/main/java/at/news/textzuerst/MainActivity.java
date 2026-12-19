@@ -83,6 +83,26 @@ public class MainActivity extends Activity {
             new Topic("Mathe-Facts", false, "verblüffende Zahlen & Fakten", "Mathe-Facts=gn:Mathematik Fakten OR Zahlen kurios"),
             new Topic("Mathe-Mysterien", false, "ungelöste Rätsel, Primzahlen …", "Mathe-Mysterien=gn:ungelöste Mathematik OR Millennium-Probleme OR Primzahlen Rätsel"),
             new Topic("Entdecken", false, "die App sucht selbst neue Themen für dich", "Entdeckt=discover"),
+            new Topic("Griechenland", false, "", "Griechenland=gn:Griechenland"),
+            new Topic("Antike Kulturen", false, "Ägypter, Maya, Römer …", "Antike=gn:antike Kulturen OR Archäologie Antike"),
+            new Topic("Dinos", false, "", "Dinos=gn:Dinosaurier"),
+            new Topic("Geologie", false, "Vulkane, Gestein, Erdbeben", "Geologie=gn:Geologie OR Vulkan Forschung"),
+            new Topic("Sterne & Weltall", false, "", "Weltall=gn:Astronomie OR Weltall"),
+            new Topic("Verschwörungen & Aliens", false, "UFOs, Mythen, Faktenchecks", "Aliens=gn:UFO OR Aliens OR Verschwörungstheorie"),
+            new Topic("Musik", false, "", "Musik=gn:Musik neue Alben"),
+            new Topic("Rap-News", false, "", "Rap=gn:Rap OR Deutschrap"),
+            new Topic("Rock", false, "", "Rock=gn:Rockmusik OR Rockband"),
+            new Topic("Metal", false, "", "Metal=gn:Metal Band"),
+            new Topic("Videospiele", false, "News aus der Gaming-Welt", "Games=gn:Videospiele OR Gaming News"),
+            new Topic("GTA 6", false, "", "GTA6=gn:\"GTA 6\""),
+            new Topic("Pokémon", false, "", "Pokemon=gn:Pokémon"),
+            new Topic("Magic: The Gathering", false, "", "Magic=gn:\"Magic: The Gathering\""),
+            new Topic("Zelda", false, "", "Zelda=gn:Zelda Nintendo"),
+            new Topic("Minecraft", false, "", "Minecraft=gn:Minecraft"),
+            new Topic("Nintendo", false, "", "Nintendo=gn:Nintendo Switch"),
+            new Topic("PlayStation & Xbox", false, "", "Konsolen=gn:PlayStation OR Xbox"),
+            new Topic("Brettspiele", false, "", "Brettspiele=gn:Brettspiele"),
+            new Topic("YouTube-Vorschläge", false, "Videos zu deinen Themen", "YT=none"),
             new Topic("Geschichte & Archäologie", false, "Funde, Epochen", "Geschichte=gn:Archäologie Geschichte"),
             new Topic("Psychologie", false, "Studien, Psyche", "Psychologie=gn:Psychologie"),
             new Topic("C. G. Jung", false, "Archetypen, Tiefenpsychologie", "C. G. Jung=gn:\"C. G. Jung\" OR Tiefenpsychologie"),
@@ -114,7 +134,7 @@ public class MainActivity extends Activity {
     // Updates: update.json im GitHub-Repo
     private static final String REPO = "laurinscholzz-create/back2basic";
 
-    static class Item { int group; String topic = "", key = "", source, title, text, full, link, extra = "", origin = ""; }
+    static class Item { String image = "", reader = null; int group; String topic = "", key = "", source, title, text, full, link, extra = "", origin = ""; }
 
     // ---------- Looks ----------
     static class Theme {
@@ -211,6 +231,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (menu != null) closeMenu();
         else if (page.equals("edit")) { saveEditor(); go("notes"); }
+        else if (page.equals("article")) go("feed");
         else if (filter != null && page.equals("feed")) { filter = null; render(true); }
         else if (!page.equals("feed")) go("feed");
         else super.onBackPressed();
@@ -282,10 +303,10 @@ public class MainActivity extends Activity {
         in.setBackground(new BlobDrawable(7, getResources().getDisplayMetrics().density, blend(th.card, th.accent, 0.12f), th.card, th.line));
         String[][] tabs = {{"feed", "Feed"}, {"themes", "Themen"}, {"notes", "Notizen"}};
         for (String[] t : tabs) {
-            boolean on = page.equals(t[0]) || (t[0].equals("notes") && page.equals("edit"));
+            boolean on = page.equals(t[0]) || (t[0].equals("notes") && page.equals("edit")) || (t[0].equals("feed") && page.equals("article"));
             TextView b = pill(t[1], on, v -> { if (page.equals("edit")) saveEditor(); filter = null; go(t[0]); });
             b.setTextSize(15);
-            if (!on) ((GradientDrawable) b.getBackground()).setStroke(0, 0);
+            if (!on) ((Pebble) b.getBackground()).set(0, 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
             lp.setMargins(dp(4), 0, dp(4), 0);
             in.addView(b, lp);
@@ -310,6 +331,7 @@ public class MainActivity extends Activity {
         if (page.equals("themes")) v = themesPage();
         else if (page.equals("notes")) v = notesPage();
         else if (page.equals("edit")) v = editorPage();
+        else if (page.equals("article")) v = articlePage();
         else v = feedPage(animate);
         body.addView(v);
         v.setAlpha(0f);
@@ -327,11 +349,8 @@ public class MainActivity extends Activity {
         p.setGravity(Gravity.CENTER);
         p.setTextColor(on ? th.accent : th.muted);
         p.setPadding(dp(14), dp(7), dp(14), dp(7));
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(40));
-        g.setStroke(dp(1), on ? th.accent : th.line);
-        g.setColor(on ? (th.accent & 0x00FFFFFF) | 0x1A000000 : 0);
-        p.setBackground(g);
+        p.setBackground(new Pebble(txt.hashCode(), getResources().getDisplayMetrics().density,
+                on ? (th.accent & 0x00FFFFFF) | 0x22000000 : 0, on ? th.accent : th.line));
         p.setOnClickListener(l);
         return p;
     }
@@ -378,7 +397,7 @@ public class MainActivity extends Activity {
             TextView ch = pill(t, t.equals(filter), v -> { filter = t; render(true); });
             int cc = gcol(groupOf(t));
             ch.setTextColor(t.equals(filter) ? cc : blend(cc, th.muted, 0.35f));
-            ((GradientDrawable) ch.getBackground()).setStroke(dp(1), t.equals(filter) ? cc : (cc & 0x00FFFFFF) | 0x55000000);
+            ((Pebble) ch.getBackground()).set(t.equals(filter) ? (cc & 0x00FFFFFF) | 0x33000000 : (cc & 0x00FFFFFF) | 0x10000000, t.equals(filter) ? cc : (cc & 0x00FFFFFF) | 0x66000000);
             chips.addView(ch);
         }
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
@@ -412,6 +431,7 @@ public class MainActivity extends Activity {
                 list.addView(more, lp);
             }
         }
+        videoSection();
         status.setText(items.isEmpty() ? "Lade deinen Feed …" : shown + " Meldungen · antippen für mehr. " + err);
         return sv;
     }
@@ -428,10 +448,8 @@ public class MainActivity extends Activity {
         h.setTextColor(col);
         s.addView(h);
         View line = new View(this);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{col & 0x88FFFFFF, 0x00000000});
-        g.setCornerRadius(dp(2));
-        line.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(2), 1);
+        line.setBackground(new Wave(col, getResources().getDisplayMetrics().density, t.hashCode()));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(10), 1);
         lp.setMargins(dp(12), dp(4), 0, 0);
         s.addView(line, lp);
         return s;
@@ -455,9 +473,7 @@ public class MainActivity extends Activity {
                 Runnable paint = () -> {
                     boolean on = isOn(t);
                     c.setTextColor(on ? col : th.muted);
-                    GradientDrawable g = (GradientDrawable) c.getBackground();
-                    g.setStroke(dp(1), on ? col : th.line);
-                    g.setColor(on ? (col & 0x00FFFFFF) | 0x26000000 : 0);
+                    ((Pebble) c.getBackground()).set(on ? (col & 0x00FFFFFF) | 0x30000000 : (col & 0x00FFFFFF) | 0x0A000000, on ? col : (col & 0x00FFFFFF) | 0x44000000);
                 };
                 paint.run();
                 c.setOnClickListener(v -> {
@@ -468,7 +484,6 @@ public class MainActivity extends Activity {
                 });
                 f.addView(c);
             }
-            if (gi == 3) { TextView yt = pill("YouTube (bald, braucht KI)", false, null); yt.setAlpha(0.45f); f.addView(yt); }
             list.addView(f);
         }
 
@@ -536,8 +551,7 @@ public class MainActivity extends Activity {
         e.setHintTextColor(th.muted);
         e.setTypeface(tf);
         e.setTextSize(15);
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(24)); g.setStroke(dp(1), th.line); g.setColor(0x14FFFFFF);
-        e.setBackground(g);
+        e.setBackground(new Pebble(hint.hashCode(), getResources().getDisplayMetrics().density, 0x14FFFFFF, th.line));
         e.setPadding(dp(16), dp(10), dp(16), dp(10));
         return e;
     }
@@ -782,6 +796,7 @@ public class MainActivity extends Activity {
             StringBuilder e = new StringBuilder();
             for (Map.Entry<String, String> f : feeds.entrySet()) {
                 List<Item> g = new ArrayList<>();
+                if (f.getValue().equals("none")) continue;
                 for (String u : f.getValue().split("\\|")) {
                     try {
                         if (u.equals("wiki")) g = wiki();
@@ -800,7 +815,7 @@ public class MainActivity extends Activity {
                 }
                 String tp = topicOf.containsKey(f.getKey()) ? topicOf.get(f.getKey()) : f.getKey();
                 for (Item it : g) { it.key = f.getKey(); it.topic = tp; it.group = groupOf(tp); }
-                if (g.isEmpty()) e.append(f.getKey()).append(" nicht erreichbar. ");
+                if (g.isEmpty() && !f.getValue().equals("none")) e.append(f.getKey()).append(" nicht erreichbar. ");
                 else got.put(f.getKey(), g);
             }
             // abwechselnd mischen
@@ -825,15 +840,6 @@ public class MainActivity extends Activity {
     private boolean learn(Item it, int n) {
         if (!it.key.isEmpty()) prefs.edit().putInt("w:" + it.key, prefs.getInt("w:" + it.key, 0) + n).apply();
         return true;
-    }
-
-    // Hashtag aus dem Thema: "Mathe-Facts" -> mathefacts, "Entdeckt: Tee Kultur" -> teekultur
-    private static String igTag(Item it) {
-        String k = it.key.equals("Entdeckt") ? it.source.replace("Entdeckt: ", "") :
-                it.key.startsWith("Heute vor") ? "geschichte" : it.key.isEmpty() ? it.source : it.key;
-        k = k.toLowerCase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
-        k = k.replaceAll("[^a-z0-9]", "");
-        return k.isEmpty() ? "news" : k;
     }
 
     private boolean startAct(Intent i) { startActivity(i); return true; }
@@ -868,15 +874,18 @@ public class MainActivity extends Activity {
     // ---------- Themen-Gruppen mit eigener Farbe ----------
     private static final String[][] GROUPS = {
             {"Nachrichten", "Nachrichten Österreich", "Nachrichten Deutschland", "Meine Stadt: aktuell"},
-            {"Geschichte", "Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Kelten"},
-            {"Wissen", "Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien"},
+            {"Geschichte", "Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"},
+            {"Wissen", "Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien", "Sterne & Weltall", "Geologie", "Dinos"},
             {"Geist & Seele", "Psychologie", "C. G. Jung", "Spiritualität", "Religionen weltweit", "Buddhismus", "Christentum", "Islam", "Judentum", "Hinduismus", "Taoismus", "Naturreligionen"},
             {"Gesundheit", "TCM", "Medizin & Gesundheit"},
             {"Kultur", "Chinesische Kultur", "Asiatische Kultur", "Europäische Kultur"},
             {"Technik", "KI & Technik"},
-            {"Entdecken", "Entdecken"},
+            {"Musik", "Musik", "Rap-News", "Rock", "Metal"},
+            {"Spiele", "Videospiele", "GTA 6", "Pokémon", "Magic: The Gathering", "Zelda", "Minecraft", "Nintendo", "PlayStation & Xbox", "Brettspiele"},
+            {"Videos", "YouTube-Vorschläge"},
+            {"Mysterien & Entdecken", "Verschwörungen & Aliens", "Entdecken"},
             {"Eigene"}};
-    private static final int[] GROUP_COL = {0xFFD4A24C, 0xFFC8743E, 0xFF5FB3A6, 0xFFA486D6, 0xFF86B862, 0xFFD06A6A, 0xFF6A9BE0, 0xFFE08FB0, 0xFFD8C890};
+    private static final int[] GROUP_COL = {0xFFD4A24C, 0xFFC8743E, 0xFF5FB3A6, 0xFFA486D6, 0xFF86B862, 0xFFD06A6A, 0xFF6A9BE0, 0xFFD86AB0, 0xFF4FC3E0, 0xFFE0584A, 0xFFB8C94A, 0xFFD8C890};
 
     private static int groupOf(String topic) {
         for (int g = 0; g < GROUPS.length; g++) for (int i = 1; i < GROUPS[g].length; i++) if (GROUPS[g][i].equals(topic)) return g;
@@ -911,17 +920,14 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    // Artikel in Stufen: Anreißer -> Vorschau -> Mehr -> Ganzer Artikel
+    // Karte im Feed: Titel, Hashtags, Anreißer. Antippen öffnet die eigene Artikel-Seite.
     private View card(Item it, int idx) {
         int col = gcol(it.group);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(new BlobDrawable(it.title.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, col, 0.10f), th.card, (col & 0x00FFFFFF) | 0x66000000));
+                blend(th.card, col, 0.17f), blend(th.card, col, 0.04f), (col & 0x00FFFFFF) | 0x88000000));
         c.setPadding(dp(24), dp(18), dp(24), dp(18));
-        LayoutTransition lt = new LayoutTransition();
-        lt.enableTransitionType(LayoutTransition.CHANGING);
-        c.setLayoutTransition(lt);
 
         TextView src = new TextView(this);
         src.setText((it.origin.isEmpty() ? it.source : it.source + " · " + it.origin).toUpperCase());
@@ -940,7 +946,6 @@ public class MainActivity extends Activity {
         t.setPadding(0, dp(3), 0, 0);
         c.addView(t);
 
-        // Stufe 0: Anreißer-Zeile
         TextView tz = new TextView(this);
         tz.setText(teaser(it.text));
         tz.setTextSize(14);
@@ -951,59 +956,239 @@ public class MainActivity extends Activity {
         tz.setPadding(0, dp(4), 0, 0);
         if (!it.text.isEmpty()) c.addView(tz);
 
-        // Stufe 1/2: Vorschau bzw. mehr Text
-        TextView d = new TextView(this);
-        d.setTextSize(15);
-        d.setTypeface(tf);
-        d.setTextColor(th.body);
-        d.setLineSpacing(0, 1.18f);
-        d.setPadding(0, dp(8), 0, 0);
-        d.setVisibility(View.GONE);
-        c.addView(d);
-
-        Flow acts = new Flow(this, dp(8));
-        acts.setVisibility(View.GONE);
-        acts.setPadding(0, dp(12), 0, 0);
-        int[] stage = {0};
-        TextView more = pill("Mehr anzeigen", true, null);
-        more.setOnClickListener(v -> {
-            if (stage[0] == 1 && it.full.length() > it.text.length() + 20) {
-                stage[0] = 2;
-                d.setText(dropCap(it.full, col));
-                more.setText("Ganzer Artikel");
-                learn(it, 1);
-            } else { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); }
-        });
-        acts.addView(more);
-        acts.addView(pill("Notiz", false, v -> {
-            addNote(it.title + "\n" + it.text + "\n" + it.link);
-            ((TextView) v).setText("Gemerkt ✓");
-        }));
-        acts.addView(pill("Instagram", false, v -> startAct(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.instagram.com/explore/tags/" + igTag(it) + "/")))));
-        c.addView(acts);
+        c.addView(hashRow(it, col, 12));
 
         c.setOnClickListener(v -> {
-            if (stage[0] == 0) {
-                stage[0] = 1;
-                learn(it, 1);
-                tz.setVisibility(View.GONE);
-                String pv = it.text.isEmpty() ? it.full : it.text;
-                d.setText(dropCap(pv, col));
-                d.setVisibility(pv.isEmpty() ? View.GONE : View.VISIBLE);
-                more.setText(it.full.length() > it.text.length() + 20 ? "Mehr anzeigen" : "Ganzer Artikel");
-                acts.setVisibility(View.VISIBLE);
-            } else {
-                stage[0] = 0;
-                tz.setVisibility(it.text.isEmpty() ? View.GONE : View.VISIBLE);
-                d.setVisibility(View.GONE);
-                acts.setVisibility(View.GONE);
-            }
-            c.animate().scaleX(1.012f).scaleY(1.012f).setDuration(160).withEndAction(
-                    () -> c.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
+            learn(it, 1);
+            c.animate().scaleX(1.015f).scaleY(1.015f).setDuration(140).withEndAction(() -> {
+                c.setScaleX(1f); c.setScaleY(1f);
+                openArticle(it);
+            }).start();
         });
         c.setLayoutParams(cardParams(idx));
         return c;
+    }
+
+    // Hashtags: Thema + die wichtigsten Wörter aus dem Titel
+    private List<String> tags(Item it) {
+        List<String> out = new ArrayList<>();
+        out.add(tagOf(it.topic.isEmpty() ? it.source : it.topic));
+        List<String> w = new ArrayList<>();
+        Matcher m = Pattern.compile("[\\p{L}][\\p{L}\\-]{4,}").matcher(it.title);
+        while (m.find()) if (!STOP.contains(m.group().toLowerCase())) w.add(m.group());
+        java.util.Collections.sort(w, (a, b) -> b.length() - a.length());
+        for (String x : w) { String tg = tagOf(x); if (!out.contains(tg) && out.size() < 3) out.add(tg); }
+        return out;
+    }
+
+    private TextView hashRow(Item it, int col, int size) {
+        TextView h = new TextView(this);
+        StringBuilder b = new StringBuilder();
+        for (String tg : tags(it)) b.append("#").append(tg).append("   ");
+        h.setText(b.toString().trim());
+        h.setTextSize(size);
+        h.setTypeface(tf);
+        h.setTextColor(blend(col, th.muted, 0.2f));
+        h.setPadding(0, dp(6), 0, 0);
+        return h;
+    }
+
+    private static String tagOf(String k) {
+        k = k.toLowerCase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
+        k = k.replaceAll("[^a-z0-9]", "");
+        return k.isEmpty() ? "news" : k;
+    }
+
+    // ---------- Eigene Artikel-Seite ----------
+    private Item article;
+    private void openArticle(Item it) { article = it; page = "article"; buildNav(); render(true); }
+
+    private View articlePage() {
+        Item it = article;
+        int col = gcol(it.group);
+        ScrollView sv = scroller();
+        list.setPadding(dp(14), dp(4), dp(14), dp(30));
+        TextView back = pill("← zurück", false, v -> go("feed"));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.bottomMargin = dp(8);
+        list.addView(back, blp);
+
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(24), dp(22), dp(24), dp(24));
+        c.setBackground(new BlobDrawable(it.link.hashCode(), getResources().getDisplayMetrics().density,
+                blend(th.card, col, 0.14f), blend(th.card, col, 0.03f), (col & 0x00FFFFFF) | 0x88000000));
+
+        // ein einfaches Bild (aus dem Feed oder der Original-Seite)
+        android.widget.ImageView img = new android.widget.ImageView(this);
+        img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        img.setVisibility(View.GONE);
+        img.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(26)); }
+        });
+        img.setClipToOutline(true);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, dp(190));
+        ilp.bottomMargin = dp(14);
+        c.addView(img, ilp);
+
+        TextView src = label((it.origin.isEmpty() ? it.source : it.source + " · " + it.origin).toUpperCase(), 11, col, hf);
+        src.setLetterSpacing(0.12f);
+        src.setPadding(0, 0, 0, 0);
+        c.addView(src);
+        TextView t = label("", 25, th.title, hf);
+        t.setText(markTitle(it.title));
+        t.setLineSpacing(0, 1.05f);
+        t.setPadding(0, dp(4), 0, 0);
+        c.addView(t);
+        c.addView(hashRow(it, col, 13));
+
+        TextView body = new TextView(this);
+        body.setTextSize(16);
+        body.setTypeface(tf);
+        body.setTextColor(th.body);
+        body.setLineSpacing(0, 1.3f);
+        body.setPadding(0, dp(14), 0, 0);
+        String start = it.reader != null ? it.reader : (it.full.isEmpty() ? it.text : it.full);
+        body.setText(dropCap(start.isEmpty() ? "Für diesen Artikel gibt es nur den Titel. Tipp auf „Original“." : start, col));
+        c.addView(body);
+
+        TextView more = pill("Weiterlesen", true, null);
+        more.setVisibility(View.GONE);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.topMargin = dp(10);
+        c.addView(more, mlp);
+
+        Flow acts = new Flow(this, dp(8));
+        acts.setPadding(0, dp(16), 0, 0);
+        acts.addView(pill("Notiz", false, v -> { addNote(it.title + "\n" + it.text + "\n" + it.link); ((TextView) v).setText("Gemerkt ✓"); }));
+        acts.addView(pill("▶ Videos dazu", false, v -> startAct(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(String.join(" ", tags(it))))))));
+        acts.addView(pill("Original", true, v -> { learn(it, 2); startAct(new Intent(Intent.ACTION_VIEW, Uri.parse(it.link))); }));
+        c.addView(acts);
+        list.addView(c);
+
+        // Ähnliche Artikel: gleiches Thema oder gleiche Hashtags
+        List<Item> sim = new ArrayList<>();
+        List<String> mine = tags(it);
+        for (Item o : items) {
+            if (o == it) continue;
+            boolean same = o.topic.equals(it.topic);
+            for (String tg : tags(o)) if (mine.subList(1, mine.size()).contains(tg)) same = true;
+            if (same) sim.add(o);
+            if (sim.size() >= 4) break;
+        }
+        if (!sim.isEmpty()) {
+            list.addView(section("Ähnliche Artikel"));
+            int i = 0;
+            for (Item o : sim) {
+                int oc = gcol(o.group);
+                LinearLayout m = new LinearLayout(this);
+                m.setOrientation(LinearLayout.VERTICAL);
+                m.setPadding(dp(22), dp(14), dp(22), dp(14));
+                m.setBackground(new BlobDrawable(o.title.hashCode(), getResources().getDisplayMetrics().density,
+                        blend(th.card, oc, 0.12f), th.card, (oc & 0x00FFFFFF) | 0x66000000));
+                TextView ms = label(o.source.toUpperCase(), 10, oc, hf);
+                ms.setPadding(0, 0, 0, 0);
+                m.addView(ms);
+                TextView mt = label(o.title, 16, th.title, hf);
+                mt.setPadding(0, dp(2), 0, 0);
+                m.addView(mt);
+                m.setOnClickListener(v -> { learn(o, 1); openArticle(o); });
+                list.addView(m, cardParams(i++));
+            }
+        }
+        status.setText(it.topic);
+
+        // Mehr Text und Bild von der Original-Seite holen (nicht bei Google-News-Weiterleitungen)
+        pool.execute(() -> {
+            try {
+                String imgUrl = it.image;
+                if (it.reader == null && !it.link.contains("news.google.com")) {
+                    String html = get(it.link);
+                    if (imgUrl.isEmpty()) {
+                        Matcher om = Pattern.compile("<meta[^>]+(?:property|name)=[\"']og:image[\"'][^>]*content=[\"']([^\"']+)").matcher(html);
+                        if (om.find()) imgUrl = om.group(1);
+                    }
+                    StringBuilder sb = new StringBuilder();
+                    Matcher pm = Pattern.compile("<p[^>]*>(.*?)</p>", Pattern.DOTALL).matcher(html);
+                    while (pm.find() && sb.length() < 6000) {
+                        String para = clean(pm.group(1));
+                        if (para.length() < 70 || para.contains("Cookie") || para.contains("©") || para.contains("Newsletter")) continue;
+                        if (sb.length() > 0) sb.append("\n\n");
+                        sb.append(para);
+                    }
+                    if (sb.length() > start.length() + 100) it.reader = sb.toString();
+                    it.image = imgUrl;
+                }
+                android.graphics.Bitmap bm = imgUrl.isEmpty() ? null : bitmap(imgUrl);
+                ui.post(() -> {
+                    if (article != it || !page.equals("article")) return;
+                    if (bm != null) { img.setImageBitmap(bm); img.setVisibility(View.VISIBLE); img.setAlpha(0f); img.animate().alpha(1f).setDuration(400).start(); }
+                    if (it.reader != null) {
+                        // kleiner, feiner Artikel: erst die ersten Absätze, dann "Weiterlesen"
+                        String[] ps = it.reader.split("\n\n");
+                        StringBuilder sh = new StringBuilder();
+                        for (int k = 0; k < Math.min(3, ps.length); k++) { if (k > 0) sh.append("\n\n"); sh.append(ps[k]); }
+                        body.setText(dropCap(sh.toString(), col));
+                        if (ps.length > 3) {
+                            more.setVisibility(View.VISIBLE);
+                            more.setOnClickListener(v -> { body.setText(dropCap(it.reader, col)); more.setVisibility(View.GONE); });
+                        }
+                    }
+                });
+            } catch (Exception ignored) { }
+        });
+        return sv;
+    }
+
+    private android.graphics.Bitmap bitmap(String url) {
+        try {
+            HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+            con.setConnectTimeout(8000);
+            con.setReadTimeout(8000);
+            con.setRequestProperty("User-Agent", "BackToBasic (Android)");
+            try (InputStream in = con.getInputStream()) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) > 0 && bo.size() < 4_000_000; ) bo.write(buf, 0, n);
+                byte[] d = bo.toByteArray();
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o);
+                o.inSampleSize = Math.max(1, o.outWidth / 1080);
+                o.inJustDecodeBounds = false;
+                return android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o);
+            } finally { con.disconnect(); }
+        } catch (Exception e) { return null; }
+    }
+
+    // Videos zu deinen Themen (Link zu YouTube)
+    private void videoSection() {
+        boolean on = false;
+        for (Topic t : TOPICS) if (t.name.equals("YouTube-Vorschläge")) on = isOn(t);
+        if (!on || filter != null) return;
+        list.addView(section("YouTube-Vorschläge"));
+        int col = gcol(groupOf("YouTube-Vorschläge"));
+        LinearLayout f = new LinearLayout(this);
+        f.setPadding(dp(6), dp(4), dp(6), dp(4));
+        TextView tr = pill("▶ Trends DE", true, v -> startAct(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/feed/trending?gl=DE"))));
+        tr.setTextColor(col);
+        f.addView(tr);
+        List<String> done = new ArrayList<>();
+        for (Item it : items) {
+            if (done.contains(it.topic) || done.size() >= 6) continue;
+            done.add(it.topic);
+            String q = it.topic.startsWith("Nachrichten") || it.topic.startsWith("Meine Stadt") ? it.topic : it.topic + " Doku";
+            TextView v2 = pill("▶ " + it.topic, false, v -> startAct(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q)))));
+            v2.setTextColor(gcol(it.group));
+            f.addView(space(8));
+            f.addView(v2);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(f);
+        list.addView(hs);
     }
 
     // ---------- Heute vor X Jahren (Wikipedia) ----------
@@ -1058,6 +1243,75 @@ public class MainActivity extends Activity {
         int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, aa = (a >>> 24);
         int br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
         return (aa << 24) | ((int) (ar + (br - ar) * f) << 16) | ((int) (ag + (bg - ag) * f) << 8) | (int) (ab + (bb - ab) * f);
+    }
+
+    // ---------- Organische Kieselform für Knöpfe ----------
+    static class Pebble extends Drawable {
+        private final float[] noise = new float[12]; private final float d;
+        private int fill, stroke;
+        Pebble(int seed, float density, int fill, int stroke) {
+            Random r = new Random(seed);
+            for (int i = 0; i < noise.length; i++) noise[i] = 1f + (r.nextFloat() * 2 - 1) * 0.035f;
+            d = density; this.fill = fill; this.stroke = stroke;
+        }
+        void set(int fill, int stroke) { this.fill = fill; this.stroke = stroke; invalidateSelf(); }
+        @Override public void draw(Canvas cv) {
+            Rect b = getBounds();
+            float cx = b.exactCenterX(), cy = b.exactCenterY(), a = b.width() / 2f - 1.5f * d, h = b.height() / 2f - 1.5f * d;
+            int n = 48;
+            float[] xs = new float[n], ys = new float[n];
+            for (int i = 0; i < n; i++) {
+                double t = Math.PI * 2 * i / n;
+                double c = Math.cos(t), s = Math.sin(t);
+                // Superellipse: weich, aber kein Rechteck und kein Oval
+                float rx = (float) (Math.signum(c) * Math.pow(Math.abs(c), 0.6));
+                float ry = (float) (Math.signum(s) * Math.pow(Math.abs(s), 0.6));
+                float k = noise[(i * noise.length / n) % noise.length];
+                xs[i] = cx + rx * a * (1 - (1 - k) * 0.4f);
+                ys[i] = cy + ry * h * k;
+            }
+            Path p = new Path();
+            p.moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2);
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                p.quadTo(xs[i], ys[i], (xs[i] + xs[j]) / 2, (ys[i] + ys[j]) / 2);
+            }
+            p.close();
+            Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if ((fill >>> 24) != 0) { f.setColor(fill); cv.drawPath(p, f); }
+            if ((stroke >>> 24) != 0) {
+                f.setStyle(Paint.Style.STROKE);
+                f.setStrokeWidth(1.2f * d);
+                f.setColor(stroke);
+                cv.drawPath(p, f);
+            }
+        }
+        @Override public void setAlpha(int al) { }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    // Wellenlinie statt gerader Linie
+    static class Wave extends Drawable {
+        private final int col; private final float d, ph;
+        Wave(int col, float d, int seed) { this.col = col; this.d = d; ph = (seed & 255) / 40f; }
+        @Override public void draw(Canvas cv) {
+            Rect b = getBounds();
+            Path p = new Path();
+            float mid = b.exactCenterY();
+            p.moveTo(b.left, mid);
+            for (float x = 0; x <= b.width(); x += 4 * d)
+                p.lineTo(b.left + x, mid + (float) Math.sin(x / (14 * d) + ph) * 2.5f * d);
+            Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
+            f.setStyle(Paint.Style.STROKE);
+            f.setStrokeWidth(1.6f * d);
+            f.setStrokeCap(Paint.Cap.ROUND);
+            f.setShader(new LinearGradient(b.left, 0, b.right, 0, (col & 0x00FFFFFF) | 0xAA000000, col & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            cv.drawPath(p, f);
+        }
+        @Override public void setAlpha(int al) { }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     // ---------- Organische Kartenform ----------
@@ -1275,6 +1529,9 @@ public class MainActivity extends Activity {
                         cur = new Item(); cur.source = source; cur.title = ""; cur.text = ""; cur.link = "";
                     } else if (cur != null && "link".equals(tag) && p.getAttributeValue(null, "href") != null) {
                         cur.link = p.getAttributeValue(null, "href");
+                    } else if (cur != null && cur.image.isEmpty() && ("enclosure".equals(tag) || "media:content".equals(tag) || "media:thumbnail".equals(tag))) {
+                        String u = p.getAttributeValue(null, "url"), ty = p.getAttributeValue(null, "type");
+                        if (u != null && (ty == null || ty.startsWith("image"))) cur.image = u;
                     }
                 } else if (ev == XmlPullParser.TEXT && cur != null && tag != null) {
                     String s = p.getText();
