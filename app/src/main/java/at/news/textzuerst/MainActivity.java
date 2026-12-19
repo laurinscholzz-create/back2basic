@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
     private static final Typeface COND_B = Typeface.create("sans-serif-condensed", Typeface.BOLD);
     private static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
     private static final Theme[] THEMES = {
-            new Theme("Steampunk", 0xFF1F1D1A, 0xFF0D0C0B, 0xCC24211D, 0xFFEDE3D0, 0xFFB5AC9C, 0xFF7D7466, 0xFFC8963E, 0xFFE0B060, 0xFF4A3F30, SERIF_B, SERIF, false),
+            new Theme("Steampunk", 0xFF141210, 0xFF070606, 0xDD1A1815, 0xFFEDE3D0, 0xFFB5AC9C, 0xFF7D7466, 0xFFC8963E, 0xFFE0B060, 0xFF4A3F30, SERIF_B, SERIF, false),
             new Theme("Patina", 0xFF2B4A44, 0xFF14211F, 0xB3162623, 0xFFF3E6D6, 0xFFB9CEC6, 0xFF7FA398, 0xFFD9844A, 0xFF6FC2A8, 0x55D9844A, SERIF_B, SERIF, false),
             new Theme("Alte Karte", 0xFFE8D3A9, 0xFFC9A66B, 0x55FFF4DC, 0xFF3B2412, 0xFF4E3620, 0xFF7A5A36, 0xFF8B2E16, 0xFF8B2E16, 0x553B2412, SERIF_B, SERIF, true),
             new Theme("Dunkel", 0xFF141414, 0xFF0B0B0B, 0xFF1E1E1E, 0xFFFFFFFF, 0xFFC4C4C4, 0xFF8A8A8A, 0xFFEF5350, 0xFFFF8A80, 0xFF2C2C2C, COND_B, SANS, false),
@@ -905,9 +905,9 @@ public class MainActivity extends Activity {
 
     private static String teaser(String s) {
         if (s == null || s.isEmpty()) return "";
-        if (s.length() <= 90) return s;
-        int cut = s.lastIndexOf(' ', 86);
-        return s.substring(0, cut > 40 ? cut : 86) + " …";
+        if (s.length() <= 180) return s;
+        int cut = s.lastIndexOf(' ', 176);
+        return s.substring(0, cut > 80 ? cut : 176) + " …";
     }
 
     private CharSequence dropCap(String s, int col) {
@@ -926,7 +926,7 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(new BlobDrawable(it.title.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, col, 0.17f), blend(th.card, col, 0.04f), (col & 0x00FFFFFF) | 0x88000000));
+                blend(th.card, col, 0.09f), blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
         c.setPadding(dp(24), dp(18), dp(24), dp(18));
 
         TextView src = new TextView(this);
@@ -951,7 +951,7 @@ public class MainActivity extends Activity {
         tz.setTextSize(14);
         tz.setTypeface(tf, Typeface.ITALIC);
         tz.setTextColor(th.muted);
-        tz.setMaxLines(1);
+        tz.setMaxLines(3);
         tz.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tz.setPadding(0, dp(4), 0, 0);
         if (!it.text.isEmpty()) c.addView(tz);
@@ -1017,7 +1017,7 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(24), dp(22), dp(24), dp(24));
         c.setBackground(new BlobDrawable(it.link.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, col, 0.14f), blend(th.card, col, 0.03f), (col & 0x00FFFFFF) | 0x88000000));
+                blend(th.card, col, 0.08f), blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
 
         // ein einfaches Bild (aus dem Feed oder der Original-Seite)
         android.widget.ImageView img = new android.widget.ImageView(this);
@@ -1111,7 +1111,7 @@ public class MainActivity extends Activity {
                     }
                     StringBuilder sb = new StringBuilder();
                     Matcher pm = Pattern.compile("<p[^>]*>(.*?)</p>", Pattern.DOTALL).matcher(html);
-                    while (pm.find() && sb.length() < 6000) {
+                    while (pm.find() && sb.length() < 12000) {
                         String para = clean(pm.group(1));
                         if (para.length() < 70 || para.contains("Cookie") || para.contains("©") || para.contains("Newsletter")) continue;
                         if (sb.length() > 0) sb.append("\n\n");
@@ -1128,9 +1128,9 @@ public class MainActivity extends Activity {
                         // kleiner, feiner Artikel: erst die ersten Absätze, dann "Weiterlesen"
                         String[] ps = it.reader.split("\n\n");
                         StringBuilder sh = new StringBuilder();
-                        for (int k = 0; k < Math.min(3, ps.length); k++) { if (k > 0) sh.append("\n\n"); sh.append(ps[k]); }
+                        for (int k = 0; k < Math.min(6, ps.length); k++) { if (k > 0) sh.append("\n\n"); sh.append(ps[k]); }
                         body.setText(dropCap(sh.toString(), col));
-                        if (ps.length > 3) {
+                        if (ps.length > 6) {
                             more.setVisibility(View.VISIBLE);
                             more.setOnClickListener(v -> { body.setText(dropCap(it.reader, col)); more.setVisibility(View.GONE); });
                         }
@@ -1256,34 +1256,17 @@ public class MainActivity extends Activity {
         }
         void set(int fill, int stroke) { this.fill = fill; this.stroke = stroke; invalidateSelf(); }
         @Override public void draw(Canvas cv) {
+            // wieder die klassische runde Form
             Rect b = getBounds();
-            float cx = b.exactCenterX(), cy = b.exactCenterY(), a = b.width() / 2f - 1.5f * d, h = b.height() / 2f - 1.5f * d;
-            int n = 48;
-            float[] xs = new float[n], ys = new float[n];
-            for (int i = 0; i < n; i++) {
-                double t = Math.PI * 2 * i / n;
-                double c = Math.cos(t), s = Math.sin(t);
-                // Superellipse: weich, aber kein Rechteck und kein Oval
-                float rx = (float) (Math.signum(c) * Math.pow(Math.abs(c), 0.6));
-                float ry = (float) (Math.signum(s) * Math.pow(Math.abs(s), 0.6));
-                float k = noise[(i * noise.length / n) % noise.length];
-                xs[i] = cx + rx * a * (1 - (1 - k) * 0.4f);
-                ys[i] = cy + ry * h * k;
-            }
-            Path p = new Path();
-            p.moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2);
-            for (int i = 0; i < n; i++) {
-                int j = (i + 1) % n;
-                p.quadTo(xs[i], ys[i], (xs[i] + xs[j]) / 2, (ys[i] + ys[j]) / 2);
-            }
-            p.close();
+            android.graphics.RectF r = new android.graphics.RectF(b.left + d, b.top + d, b.right - d, b.bottom - d);
+            float rad = Math.min(r.height() / 2f, 40 * d);
             Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
-            if ((fill >>> 24) != 0) { f.setColor(fill); cv.drawPath(p, f); }
+            if ((fill >>> 24) != 0) { f.setColor(fill); cv.drawRoundRect(r, rad, rad, f); }
             if ((stroke >>> 24) != 0) {
                 f.setStyle(Paint.Style.STROKE);
-                f.setStrokeWidth(1.2f * d);
+                f.setStrokeWidth(d);
                 f.setColor(stroke);
-                cv.drawPath(p, f);
+                cv.drawRoundRect(r, rad, rad, f);
             }
         }
         @Override public void setAlpha(int al) { }
@@ -1300,8 +1283,7 @@ public class MainActivity extends Activity {
             Path p = new Path();
             float mid = b.exactCenterY();
             p.moveTo(b.left, mid);
-            for (float x = 0; x <= b.width(); x += 4 * d)
-                p.lineTo(b.left + x, mid + (float) Math.sin(x / (14 * d) + ph) * 2.5f * d);
+            p.lineTo(b.right, mid);
             Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
             f.setStyle(Paint.Style.STROKE);
             f.setStrokeWidth(1.6f * d);
@@ -1389,12 +1371,12 @@ public class MainActivity extends Activity {
             p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(3);
-            p.setColor(0x26C8963E);
+            p.setColor(0x1AC8963E);
             gear(cv, p, w * 0.95f, h * 0.12f, w * 0.28f, 14);
             gear(cv, p, w * 0.62f, h * 0.2f, w * 0.13f, 9);
             gear(cv, p, w * 0.05f, h * 0.72f, w * 0.33f, 16);
             gear(cv, p, w * 0.4f, h * 0.86f, w * 0.14f, 10);
-            p.setColor(0x1FB87333);
+            p.setColor(0x15B87333);
             gear(cv, p, w * 0.9f, h * 0.95f, w * 0.2f, 12);
             // Nieten am Rand
             p.setStyle(Paint.Style.FILL);
@@ -1571,10 +1553,9 @@ public class MainActivity extends Activity {
     // knackig: erster Satz, max. 160 Zeichen
     private static String shorten(String s) {
         int dot = s.indexOf(". ");
-        if (dot > 40 && dot < 160) return s.substring(0, dot + 1);
-        if (s.length() <= 160) return s;
-        int cut = s.lastIndexOf(' ', 157);
-        return s.substring(0, cut > 80 ? cut : 157).trim() + " …";
+        if (s.length() <= 320) return s;
+        int cut = s.lastIndexOf(' ', 317);
+        return s.substring(0, cut > 160 ? cut : 317).trim() + " …";
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
