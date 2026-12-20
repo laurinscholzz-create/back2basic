@@ -1,5 +1,5 @@
 {
-  "version": "0.13",
-  "apk": "https://raw.githubusercontent.com/laurinscholzz-create/back2basic/main/apk/BackToBasic-0.13.apk",
-  "notes": "Runde Formen zurück, mehr Text, dunkler"
+  "version": "0.14",
+  "apk": "https://raw.githubusercontent.com/laurinscholzz-create/back2basic/main/apk/BackToBasic-0.14.apk",
+  "notes": "Lädt viel schneller (gleichzeitig + letzter Stand sofort)"
 }

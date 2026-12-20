@@ -791,12 +791,20 @@ public class MainActivity extends Activity {
         if (feeds.isEmpty()) { items = new ArrayList<>(); page = "themes"; buildNav(); render(true); status.setText("Wähl zuerst deine Themen"); return; }
         items = new ArrayList<>();
         if (page.equals("feed")) render(false);
+        // zuerst den zuletzt geladenen Feed sofort zeigen
+        List<Item> cached = readCache();
+        cached.removeIf(it -> !feeds.containsKey(it.key));
+        if (!cached.isEmpty()) { items = cached; if (page.equals("feed")) render(true); status.setText("Aktualisiere …"); }
         pool.execute(() -> {
             Map<String, List<Item>> got = new LinkedHashMap<>();
             StringBuilder e = new StringBuilder();
+            // alle Quellen gleichzeitig laden statt nacheinander
+            ExecutorService net = Executors.newFixedThreadPool(8);
+            Map<String, java.util.concurrent.Future<List<Item>>> fut = new LinkedHashMap<>();
             for (Map.Entry<String, String> f : feeds.entrySet()) {
-                List<Item> g = new ArrayList<>();
                 if (f.getValue().equals("none")) continue;
+                fut.put(f.getKey(), net.submit(() -> {
+                List<Item> g = new ArrayList<>();
                 for (String u : f.getValue().split("\\|")) {
                     try {
                         if (u.equals("wiki")) g = wiki();
@@ -815,9 +823,16 @@ public class MainActivity extends Activity {
                 }
                 String tp = topicOf.containsKey(f.getKey()) ? topicOf.get(f.getKey()) : f.getKey();
                 for (Item it : g) { it.key = f.getKey(); it.topic = tp; it.group = groupOf(tp); }
-                if (g.isEmpty() && !f.getValue().equals("none")) e.append(f.getKey()).append(" nicht erreichbar. ");
-                else got.put(f.getKey(), g);
+                return g;
+                }));
             }
+            for (Map.Entry<String, java.util.concurrent.Future<List<Item>>> en : fut.entrySet()) {
+                List<Item> g;
+                try { g = en.getValue().get(15, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception x) { g = new ArrayList<>(); }
+                if (g.isEmpty()) e.append(en.getKey()).append(" nicht erreichbar. ");
+                else got.put(en.getKey(), g);
+            }
+            net.shutdownNow();
             // abwechselnd mischen
             // Lern-Algorithmus: Quellen, die du oft öffnest, kommen öfter und weiter oben
             List<Item> mixed = new ArrayList<>();
@@ -833,8 +848,32 @@ public class MainActivity extends Activity {
             }
             // sortiert: nach Gruppe, darin nach Lern-Gewicht
             java.util.Collections.sort(mixed, (a, b2) -> a.group != b2.group ? a.group - b2.group : Float.compare(score.get(a), score.get(b2)));
-            ui.post(() -> { items = mixed; err = e.toString(); if (page.equals("feed")) render(true); });
+            if (!mixed.isEmpty()) writeCache(mixed);
+            ui.post(() -> { if (mixed.isEmpty() && !items.isEmpty()) { status.setText("Offline – letzter Stand"); return; } items = mixed; err = e.toString(); if (page.equals("feed")) render(true); });
         });
+    }
+
+    private void writeCache(List<Item> l) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (Item it : l) a.put(new org.json.JSONObject().put("s", it.source).put("t", it.title).put("x", it.text).put("f", it.full)
+                    .put("l", it.link).put("i", it.image).put("k", it.key).put("p", it.topic).put("g", it.group).put("e", it.extra).put("o", it.origin));
+            prefs.edit().putString("cache", a.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private List<Item> readCache() {
+        List<Item> l = new ArrayList<>();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs.getString("cache", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i); Item it = new Item();
+                it.source = o.optString("s"); it.title = o.optString("t"); it.text = o.optString("x"); it.full = o.optString("f");
+                it.link = o.optString("l"); it.image = o.optString("i"); it.key = o.optString("k"); it.topic = o.optString("p");
+                it.group = o.optInt("g"); it.extra = o.optString("e"); it.origin = o.optString("o"); l.add(it);
+            }
+        } catch (Exception ignored) { }
+        return l;
     }
 
     private boolean learn(Item it, int n) {
@@ -1493,8 +1532,8 @@ public class MainActivity extends Activity {
 
     private List<Item> fetch(String source, String url) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-        con.setConnectTimeout(10000);
-        con.setReadTimeout(10000);
+        con.setConnectTimeout(6000);
+        con.setReadTimeout(6000);
         con.setInstanceFollowRedirects(true);
         con.setRequestProperty("User-Agent", "BackToBasic/0.6 (Android)");
         List<Item> out = new ArrayList<>();
