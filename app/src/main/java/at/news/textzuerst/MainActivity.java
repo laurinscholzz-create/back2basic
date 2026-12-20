@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         String name; String[] feeds; boolean def; String hint;
         Topic(String n, boolean d, String hint, String... f) { name = n; def = d; this.hint = hint; feeds = f; }
     }
-    private static final Topic[] TOPICS = {
+    private static Topic[] TOPICS = {
             new Topic("Nachrichten Österreich", false, "ORF, Der Standard",
                     "ORF=https://rss.orf.at/news.xml", "Der Standard=https://www.derstandard.at/rss"),
             new Topic("Nachrichten Deutschland", false, "Tagesschau, NDR",
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
     };
     private static final int PER_FEED = 5, MAX_PARSE = 10;
     // Pool für "Entdecken": die App wählt selbst zufällig Themen
-    private static final String[] DISCOVER = {"Mathe Rätsel", "Unendlichkeit Mathematik", "Fibonacci Natur", "Goldener Schnitt",
+    private static String[] DISCOVER = {"Mathe Rätsel", "Unendlichkeit Mathematik", "Fibonacci Natur", "Goldener Schnitt",
             "Archäologie Sensationsfund", "Mythologie", "Alchemie Geschichte", "Astronomie Entdeckung", "Pilze Forschung",
             "Bewusstsein Forschung", "Träume Psychologie", "Philosophie Stoizismus", "Tee Kultur", "Daoismus", "Erfindungen Geschichte",
             "Kryptografie", "Tiefsee Entdeckung", "Quantenphysik Rätsel", "Vergessene Kulturen", "Steampunk Erfindungen"};
@@ -176,9 +176,58 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = getPreferences(MODE_PRIVATE);
         th = THEMES[prefs.getInt("look", 0) % THEMES.length];
+        applyContent(prefs.getString("content", ""));
         build();
         load();
         checkUpdate();
+        fetchContent();
+    }
+
+    // ---------- Neue Inhalte: content.json im Repo (wird wöchentlich ergänzt, gilt ab nächstem Start) ----------
+    private static boolean contentApplied = false;
+    private void fetchContent() {
+        pool.execute(() -> {
+            try {
+                String js = get("https://raw.githubusercontent.com/" + REPO + "/main/content.json");
+                new JSONObject(js);
+                prefs.edit().putString("content", js).apply();
+            } catch (Exception ignored) { }
+        });
+    }
+
+    private static void applyContent(String js) {
+        if (contentApplied || js == null || js.isEmpty()) return;
+        try {
+            JSONObject o = new JSONObject(js);
+            java.util.List<Topic> tl = new ArrayList<>(java.util.Arrays.asList(TOPICS));
+            java.util.List<java.util.List<String>> gl = new ArrayList<>();
+            for (String[] g : GROUPS) gl.add(new ArrayList<>(java.util.Arrays.asList(g)));
+            Set<String> names = new HashSet<>();
+            for (Topic t : tl) names.add(t.name);
+            JSONArray ta = o.optJSONArray("topics");
+            for (int i = 0; ta != null && i < ta.length(); i++) {
+                JSONObject t = ta.getJSONObject(i);
+                String n = t.optString("name"); JSONArray fa = t.optJSONArray("feeds");
+                if (n.isEmpty() || fa == null || fa.length() == 0 || !names.add(n)) continue;
+                String[] fe = new String[fa.length()];
+                for (int k = 0; k < fe.length; k++) fe[k] = fa.getString(k);
+                tl.add(new Topic(n, false, t.optString("hint"), fe));
+                String gn = t.optString("group", "Entdeckt");
+                java.util.List<String> target = null;
+                for (java.util.List<String> g : gl) if (g.get(0).equals(gn)) target = g;
+                if (target == null) { target = new ArrayList<>(); target.add(gn); gl.add(gl.size() - 1, target); }
+                target.add(n);
+            }
+            JSONArray da = o.optJSONArray("discover");
+            java.util.List<String> dl = new ArrayList<>(java.util.Arrays.asList(DISCOVER));
+            for (int i = 0; da != null && i < da.length(); i++) if (!dl.contains(da.getString(i))) dl.add(da.getString(i));
+            TOPICS = tl.toArray(new Topic[0]);
+            DISCOVER = dl.toArray(new String[0]);
+            String[][] ng = new String[gl.size()][];
+            for (int i = 0; i < ng.length; i++) ng[i] = gl.get(i).toArray(new String[0]);
+            GROUPS = ng;
+            contentApplied = true;
+        } catch (Exception ignored) { }
     }
 
     // ---------- Selbst-Update ----------
@@ -911,7 +960,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Themen-Gruppen mit eigener Farbe ----------
-    private static final String[][] GROUPS = {
+    private static String[][] GROUPS = {
             {"Nachrichten", "Nachrichten Österreich", "Nachrichten Deutschland", "Meine Stadt: aktuell"},
             {"Geschichte", "Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"},
             {"Wissen", "Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien", "Sterne & Weltall", "Geologie", "Dinos"},
@@ -931,7 +980,7 @@ public class MainActivity extends Activity {
         return GROUPS.length - 1;
     }
     private int gcol(int g) {
-        return th.map ? blend(GROUP_COL[g], 0xFF3B2412, 0.45f) : GROUP_COL[g];
+        return th.map ? blend(GROUP_COL[g % GROUP_COL.length], 0xFF3B2412, 0.45f) : GROUP_COL[g % GROUP_COL.length];
     }
 
     private LinearLayout.LayoutParams cardParams(int i) {

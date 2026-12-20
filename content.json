@@ -1,0 +1,10 @@
+{
+  "stand": "2026-12-20",
+  "topics": [
+    {"group": "Kultur", "name": "Feiertage weltweit", "hint": "Feste & Bräuche aus aller Welt", "feeds": ["Feiertage=gn:Feiertag Bräuche weltweit OR Fest Tradition"]},
+    {"group": "Kultur", "name": "Japan", "hint": "Kultur, Alltag, Traditionen", "feeds": ["Japan=gn:Japan Kultur"]},
+    {"group": "Geschichte", "name": "Mittelalter", "hint": "Burgen, Funde, Alltag", "feeds": ["Mittelalter=gn:Mittelalter Archäologie OR Mittelalter Fund"]},
+    {"group": "Mysterien & Entdecken", "name": "Mythen & Sagen", "hint": "Götter, Legenden, Sagen", "feeds": ["Mythen=gn:Mythologie OR Sagen Legenden"]}
+  ],
+  "discover": ["Teezeremonie Japan", "Runen Geschichte", "Keltische Feste", "Chinesisches Neujahr Bräuche", "Wintersonnenwende Bräuche"]
+}
