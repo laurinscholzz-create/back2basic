@@ -631,7 +631,8 @@ public class MainActivity extends Activity {
             case "Mittelalter": return R.drawable.art_mittelalter;
             case "Mythen & Sagen": return R.drawable.art_mythen;
             case "Physik": return R.drawable.art_physik;
-            case "Nachrichten Österreich": case "Nachrichten Deutschland": return R.drawable.art_nachrichten;
+            case "Nachrichten Österreich": return R.drawable.art_oesterreich;
+            case "Nachrichten Deutschland": return R.drawable.art_deutschland;
             case "Kelten": return R.drawable.art_kelten;
             case "Chinesische Kultur": return R.drawable.art_china;
             case "KI & Technik": return R.drawable.art_ki;
@@ -649,8 +650,8 @@ public class MainActivity extends Activity {
             case "Verschwörungen & Aliens": return R.drawable.art_mysterien;
             case "YouTube-Vorschläge": return R.drawable.art_videos;
             // der Uhrturm passt nur zu Graz
-            case "Meine Stadt: aktuell": case "Fakten über meine Umgebung":
-                return "Graz".equalsIgnoreCase(prefs.getString("city", "Graz")) ? R.drawable.art_stadt : 0;
+            case "Meine Stadt: aktuell": return isGraz() ? R.drawable.art_stadt : R.drawable.art_nachrichten;
+            case "Fakten über meine Umgebung": return isGraz() ? R.drawable.art_stadt : R.drawable.art_geschichte;
         }
         // ganze Gruppen mit einem gemeinsamen Bild
         switch (GROUPS[groupOf(topic)][0]) {
@@ -660,10 +661,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isGraz() { return "Graz".equalsIgnoreCase(prefs.getString("city", "Graz")); }
+
     /** Rundes Wappen zu einem Thema, 0 = keins. */
     private int badge(String topic) {
-        if (art(topic) == 0) return 0;
-        for (Crest c : Crest.ALL) if (java.util.Arrays.asList(c.topics).contains(topic)) return c.image;
+        for (Crest c : Crest.ALL) if (java.util.Arrays.asList(c.topics).contains(topic)) return c.key.equals("stadt") && !isGraz() ? 0 : c.image;
         return 0;
     }
 
