@@ -486,12 +486,31 @@ public class MainActivity extends Activity {
     }
 
     /** Gezeichnetes Bild zu einem Thema, 0 = keins. */
-    private static int art(String topic) {
+    private int art(String topic) {
         switch (topic) {
             case "Feiertage weltweit": return R.drawable.art_feiertage;
             case "Japan": return R.drawable.art_japan;
             case "Mittelalter": return R.drawable.art_mittelalter;
             case "Mythen & Sagen": return R.drawable.art_mythen;
+            case "Kelten": return R.drawable.art_kelten;
+            case "Chinesische Kultur": return R.drawable.art_china;
+            case "KI & Technik": return R.drawable.art_ki;
+            case "Medizin & Gesundheit": return R.drawable.art_medizin;
+            case "TCM": return R.drawable.art_tcm;
+            case "Mathe": case "Mathe-Facts": case "Mathe-Mysterien": return R.drawable.art_mathe;
+            case "Spiritualität": return R.drawable.art_spiritualitaet;
+            case "Religionen weltweit": case "Buddhismus": case "Christentum": case "Islam": case "Judentum":
+            case "Hinduismus": case "Taoismus": case "Naturreligionen": return R.drawable.art_religionen;
+            case "Verschwörungen & Aliens": return R.drawable.art_mysterien;
+            case "YouTube-Vorschläge": return R.drawable.art_videos;
+            // der Uhrturm passt nur zu Graz
+            case "Meine Stadt: aktuell": case "Fakten über meine Umgebung":
+                return "Graz".equalsIgnoreCase(prefs.getString("city", "Graz")) ? R.drawable.art_stadt : 0;
+        }
+        // ganze Gruppen mit einem gemeinsamen Bild
+        switch (GROUPS[groupOf(topic)][0]) {
+            case "Musik": return R.drawable.art_musik;
+            case "Spiele": return R.drawable.art_spiele;
             default: return 0;
         }
     }
