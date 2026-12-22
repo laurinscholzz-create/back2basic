@@ -435,6 +435,9 @@ function oeffneTruhe() {
 }
 
 // ---------- Start ----------
+$('gruss').dataset.truhe = speicher.lies('truhe', 0);
+speicher.schreib('truhe', 1 - speicher.lies('truhe', 0));
+maleUhr($('uhr-schloss'));
 $('gruss').addEventListener('click', oeffneTruhe);
 neueInhalte(speicher.lies('inhalte', '{}'));
 desktop.laden(REPO_ROH + 'content.json').then((js) => {
