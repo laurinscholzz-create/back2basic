@@ -71,7 +71,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
-  app.setAboutPanelOptions({ applicationName: 'Back to Basic', applicationVersion: app.getVersion(), version: '', copyright: 'Gib der Zeit die Würde.' });
+  app.setAboutPanelOptions({ applicationName: 'Back to Basic', applicationVersion: app.getVersion(), version: '', copyright: 'Gib der Zeit die Würde zurück.' });
   buildMenu();
   createWindow();
   app.on('activate', () => { if (!win) createWindow(); });

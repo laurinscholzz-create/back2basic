@@ -1,6 +1,6 @@
 # Back to Basic – Desktop
 
-Desktop-Version der News-App für den Mac (Intel, ab macOS 13). Slogan: „Gib der Zeit die Würde.“
+Desktop-Version der News-App für den Mac (Intel, ab macOS 13). Slogan: „Gib der Zeit die Würde zurück.“
 
 Gleiche Themen, Quellen und `content.json` wie die Android-App. Einstellungen und Notizen bleiben lokal auf dem Computer.
 

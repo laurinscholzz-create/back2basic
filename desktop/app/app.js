@@ -237,7 +237,7 @@ function zeigeLeser(alles = false) {
 
 function leer(hinweis) {
   const uhr = el('div', 'uhr gross');
-  const d = el('div', 'leer', [uhr, el('p', 'spruch', 'Gib der Zeit die Würde.'), el('p', '', hinweis)]);
+  const d = el('div', 'leer', [uhr, el('p', 'spruch', 'Nimm dir Zeit.'), el('p', '', hinweis)]);
   maleUhr(uhr);
   return d;
 }
@@ -250,7 +250,7 @@ function merkeThemen() {
 }
 
 function themenSeite() {
-  const aus = [el('h2', 'gross', 'Was interessiert dich?'), el('p', 'status', 'Klick zum An- und Ausschalten.')];
+  const aus = [el('h2', 'gross', 'Was interessiert dich?'), el('p', 'status', 'Nimm dir Zeit. Klick zum An- und Ausschalten.')];
   for (const g of GRUPPEN.slice(0, -1)) {
     const reihe = el('div', 'reihe', g.themen.map((name) => {
       const t = THEMEN.find((x) => x.name === name);
