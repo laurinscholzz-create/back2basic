@@ -11,7 +11,6 @@ let gewicht = speicher.lies('gewicht', {});
 let items = speicher.lies('feed', []);
 let seite = 'feed', filter = null, offen = null, notizOffen = -1, geaendert = false, meldung = '', ladeNr = 0;
 
-const LOOKS = { steampunk: 'Steampunk', patina: 'Patina', karte: 'Alte Karte', dunkel: 'Dunkel', neon: 'Neon' };
 const SCHRIFTEN = { serif: 'Serif', schreibmaschine: 'Schreibmaschine', schmal: 'Schmal', klar: 'Klar', handschrift: 'Handschrift' };
 
 const STICKER = {
@@ -356,20 +355,28 @@ function notizFeld() {
   return el('div', 'notiz', [feld, el('div', 'reihe', [weg])]);
 }
 
-// ---------- Look ----------
-function setzeLook() {
-  document.body.dataset.look = speicher.lies('look', 'steampunk');
+// ---------- Modus (Dark oder Gold) und Schrift ----------
+function setzeModus() {
+  const modus = speicher.lies('modus', 'dark');
+  document.body.dataset.modus = modus;
   document.body.dataset.titel = speicher.lies('schrift-titel', 'serif');
   document.body.dataset.text = speicher.lies('schrift-text', 'serif');
+  $('modus').textContent = modus === 'dark' ? '☀ Gold' : '☾ Dark';
+  $('modus').title = modus === 'dark' ? 'Zum Gold Mode wechseln' : 'Zum Dark Mode wechseln';
   maleHintergrund();
 }
 
-function zeigeLook() {
-  const wahl = (titel, name, optionen, sonst) => [el('h3', 'gruppe', titel), el('div', 'reihe', Object.entries(optionen)
-    .map(([k, text]) => pille(text, speicher.lies(name, sonst) === k, () => { speicher.schreib(name, k); setzeLook(); zeigeLook(); })))];
-  const d = $('look-dialog');
-  d.replaceChildren(...wahl('Look', 'look', LOOKS, 'steampunk'), ...wahl('Schrift Überschriften', 'schrift-titel', SCHRIFTEN, 'serif'),
-    ...wahl('Schrift Text', 'schrift-text', SCHRIFTEN, 'serif'), el('div', 'fertig', pille('Fertig', true, () => d.close())));
+function wechsleModus() {
+  speicher.schreib('modus', speicher.lies('modus', 'dark') === 'dark' ? 'gold' : 'dark');
+  setzeModus();
+}
+
+function zeigeSchrift() {
+  const wahl = (titel, name) => [el('h3', 'gruppe', titel), el('div', 'reihe', Object.entries(SCHRIFTEN)
+    .map(([k, text]) => pille(text, speicher.lies(name, 'serif') === k, () => { speicher.schreib(name, k); setzeModus(); zeigeSchrift(); })))];
+  const d = $('schrift-dialog');
+  d.replaceChildren(...wahl('Schrift Überschriften', 'schrift-titel'), ...wahl('Schrift Text', 'schrift-text'),
+    el('div', 'fertig', pille('Fertig', true, () => d.close())));
   if (!d.open) d.showModal();
 }
 
@@ -405,10 +412,9 @@ function maleHintergrund() {
   const c = $('hintergrund'), b = innerWidth, h = innerHeight, dpr = devicePixelRatio;
   c.width = b * dpr;
   c.height = h * dpr;
-  if (!['steampunk', 'patina'].includes(document.body.dataset.look)) return;
   const g = c.getContext('2d');
   g.scale(dpr, dpr);
-  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--akzent');
+  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--zahnrad');
   g.globalAlpha = 0.11;
   g.lineWidth = 1.2;
   const m = Math.min(b, h);
@@ -435,8 +441,6 @@ function oeffneTruhe() {
 }
 
 // ---------- Start ----------
-$('gruss').dataset.truhe = speicher.lies('truhe', 0);
-speicher.schreib('truhe', 1 - speicher.lies('truhe', 0));
 maleUhr($('uhr-schloss'));
 $('gruss').addEventListener('click', oeffneTruhe);
 neueInhalte(speicher.lies('inhalte', '{}'));
@@ -449,13 +453,14 @@ desktop.laden(REPO_ROH + 'content.json').then((js) => {
 
 desktop.beiBefehl((b) => (b === 'laden' ? laden() : gehe(b)));
 $('neu-laden').addEventListener('click', laden);
-$('look').addEventListener('click', zeigeLook);
-$('look-dialog').addEventListener('click', (e) => { if (e.target === $('look-dialog')) e.target.close(); });
+$('modus').addEventListener('click', wechsleModus);
+$('schrift').addEventListener('click', zeigeSchrift);
+$('schrift-dialog').addEventListener('click', (e) => { if (e.target === $('schrift-dialog')) e.target.close(); });
 addEventListener('resize', maleHintergrund);
 addEventListener('keydown', (e) => {
   if (!$('gruss').hidden) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); oeffneTruhe(); } return; }
   // Pfeiltasten blättern durch die sichtbaren Artikel
-  if (seite !== 'feed' || !['ArrowDown', 'ArrowUp'].includes(e.key) || $('look-dialog').open) return;
+  if (seite !== 'feed' || !['ArrowDown', 'ArrowUp'].includes(e.key) || $('schrift-dialog').open) return;
   const karten = [...$('liste').querySelectorAll('.karte')];
   if (!karten.length) return;
   e.preventDefault();
@@ -467,5 +472,5 @@ addEventListener('keydown', (e) => {
 });
 setInterval(() => stelleUhren(), 10000);
 maleUhr($('uhr-klein'));
-setzeLook();
+setzeModus();
 laden();
