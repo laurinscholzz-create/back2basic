@@ -485,11 +485,36 @@ public class MainActivity extends Activity {
         return sv;
     }
 
+    /** Gezeichnetes Bild zu einem Thema, 0 = keins. */
+    private static int art(String topic) {
+        switch (topic) {
+            case "Feiertage weltweit": return R.drawable.art_feiertage;
+            case "Japan": return R.drawable.art_japan;
+            case "Mittelalter": return R.drawable.art_mittelalter;
+            case "Mythen & Sagen": return R.drawable.art_mythen;
+            default: return 0;
+        }
+    }
+
     private View section(String t) {
         int col = gcol(groupOf(t));
         LinearLayout s = new LinearLayout(this);
         s.setGravity(Gravity.CENTER_VERTICAL);
         s.setPadding(dp(8), dp(18), dp(8), dp(4));
+        int art = art(t);
+        if (art != 0) {
+            // kleines Themen-Bild als rundes Medaillon
+            android.widget.ImageView m = new android.widget.ImageView(this);
+            m.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            m.setImageResource(art);
+            m.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+            });
+            m.setClipToOutline(true);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(76), dp(76));
+            mp.rightMargin = dp(12);
+            s.addView(m, mp);
+        }
         TextView h = new TextView(this);
         h.setText(t);
         h.setTextSize(19);
@@ -1118,6 +1143,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, dp(190));
         ilp.bottomMargin = dp(14);
         c.addView(img, ilp);
+        // Themen-Bild zeigen, bis (oder falls nie) ein echtes Bild da ist
+        int art = art(it.topic);
+        if (art != 0) {
+            ilp.height = -2;
+            img.setAdjustViewBounds(true);
+            img.setImageResource(art);
+            img.setVisibility(View.VISIBLE);
+        }
 
         TextView src = label((it.origin.isEmpty() ? it.source : it.source + " · " + it.origin).toUpperCase(), 11, col, hf);
         src.setLetterSpacing(0.12f);
@@ -1211,7 +1244,7 @@ public class MainActivity extends Activity {
                 android.graphics.Bitmap bm = imgUrl.isEmpty() ? null : bitmap(imgUrl);
                 ui.post(() -> {
                     if (article != it || !page.equals("article")) return;
-                    if (bm != null) { img.setImageBitmap(bm); img.setVisibility(View.VISIBLE); img.setAlpha(0f); img.animate().alpha(1f).setDuration(400).start(); }
+                    if (bm != null) { ilp.height = dp(190); img.setAdjustViewBounds(false); img.setLayoutParams(ilp); img.setImageBitmap(bm); img.setVisibility(View.VISIBLE); img.setAlpha(0f); img.animate().alpha(1f).setDuration(400).start(); }
                     if (it.reader != null) {
                         // kleiner, feiner Artikel: erst die ersten Absätze, dann "Weiterlesen"
                         String[] ps = it.reader.split("\n\n");
