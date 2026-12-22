@@ -178,6 +178,7 @@ public class MainActivity extends Activity {
         th = THEMES[prefs.getInt("look", 0) % THEMES.length];
         applyContent(prefs.getString("content", ""));
         build();
+        openCrest(getIntent());
         load();
         checkUpdate();
         fetchContent();
@@ -268,6 +269,41 @@ public class MainActivity extends Activity {
         b.animate().alpha(1f).setDuration(400).start();
     }
 
+    // ---------- Wappen-Widgets: direkt zum passenden Thema ----------
+    private Set<String> crest = null;                    // nur diese Themen zeigen (null = alle)
+    private Set<String> guests = new HashSet<>();        // dafür mitgeladen, ohne die Interessen zu ändern
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (!openCrest(i)) return;
+        if (menu != null) closeMenu();
+        buildNav();
+        load();
+    }
+
+    private boolean openCrest(Intent i) {
+        Crest w = Crest.byKey(i.getStringExtra(Crest.EXTRA));
+        if (w == null) return false;
+        if (page.equals("edit")) saveEditor();
+        Set<String> on = new HashSet<>();
+        for (Topic t : TOPICS) if (isOn(t) && java.util.Arrays.asList(w.topics).contains(t.name)) on.add(t.name);
+        if (on.isEmpty()) on.add(w.topics[0]);
+        crest = on;
+        guests = new HashSet<>(on);
+        filter = null;
+        page = "feed";
+        return true;
+    }
+
+    /** null = alle Themen */
+    private void show(String topic) {
+        filter = topic;
+        crest = null;
+        if (topic == null) guests.clear();
+    }
+
     // ---------- Navigation ----------
     private String page = "feed", filter = null;
     private int editing = -1;          // welche Notiz gerade offen ist (-2 = neu)
@@ -281,7 +317,7 @@ public class MainActivity extends Activity {
         if (menu != null) closeMenu();
         else if (page.equals("edit")) { saveEditor(); go("notes"); }
         else if (page.equals("article")) go("feed");
-        else if (filter != null && page.equals("feed")) { filter = null; render(true); }
+        else if ((filter != null || crest != null) && page.equals("feed")) { show(null); render(true); }
         else if (!page.equals("feed")) go("feed");
         else super.onBackPressed();
     }
@@ -353,7 +389,7 @@ public class MainActivity extends Activity {
         String[][] tabs = {{"feed", "Feed"}, {"themes", "Themen"}, {"notes", "Notizen"}};
         for (String[] t : tabs) {
             boolean on = page.equals(t[0]) || (t[0].equals("notes") && page.equals("edit")) || (t[0].equals("feed") && page.equals("article"));
-            TextView b = pill(t[1], on, v -> { if (page.equals("edit")) saveEditor(); filter = null; go(t[0]); });
+            TextView b = pill(t[1], on, v -> { if (page.equals("edit")) saveEditor(); show(null); go(t[0]); });
             b.setTextSize(15);
             if (!on) ((Pebble) b.getBackground()).set(0, 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -440,13 +476,14 @@ public class MainActivity extends Activity {
         List<String> topics = new ArrayList<>();
         for (Item it : items) if (!topics.contains(it.topic)) topics.add(it.topic);
         LinearLayout chips = new LinearLayout(this);
-        chips.addView(pill("Alle", filter == null, v -> { filter = null; render(true); }));
+        chips.addView(pill("Alle", filter == null && crest == null, v -> { show(null); render(true); }));
         for (String t : topics) {
             chips.addView(space(6));
-            TextView ch = pill(t, t.equals(filter), v -> { filter = t; render(true); });
+            boolean sel = t.equals(filter) || (crest != null && crest.contains(t));
+            TextView ch = pill(t, sel, v -> { show(t); render(true); });
             int cc = gcol(groupOf(t));
-            ch.setTextColor(t.equals(filter) ? cc : blend(cc, th.muted, 0.35f));
-            ((Pebble) ch.getBackground()).set(t.equals(filter) ? (cc & 0x00FFFFFF) | 0x33000000 : (cc & 0x00FFFFFF) | 0x10000000, t.equals(filter) ? cc : (cc & 0x00FFFFFF) | 0x66000000);
+            ch.setTextColor(sel ? cc : blend(cc, th.muted, 0.35f));
+            ((Pebble) ch.getBackground()).set(sel ? (cc & 0x00FFFFFF) | 0x33000000 : (cc & 0x00FFFFFF) | 0x10000000, sel ? cc : (cc & 0x00FFFFFF) | 0x66000000);
             chips.addView(ch);
         }
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
@@ -457,10 +494,11 @@ public class MainActivity extends Activity {
         int shown = 0, i = 0;
         for (String t : topics) {
             if (filter != null && !t.equals(filter)) continue;
+            if (crest != null && !crest.contains(t)) continue;
             List<Item> its = new ArrayList<>();
             for (Item it : items) if (it.topic.equals(t)) its.add(it);
             list.addView(section(t));
-            int max = filter == null ? 3 : its.size();
+            int max = filter == null && crest == null ? 3 : its.size();
             for (int k = 0; k < Math.min(max, its.size()); k++) {
                 View v = card(its.get(k), shown);
                 list.addView(v);
@@ -473,7 +511,7 @@ public class MainActivity extends Activity {
                 }
             }
             if (its.size() > max) {
-                TextView more = pill("Mehr zu " + t + " (" + (its.size() - max) + ")", false, v -> { filter = t; render(true); });
+                TextView more = pill("Mehr zu " + t + " (" + (its.size() - max) + ")", false, v -> { show(t); render(true); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
                 lp.gravity = Gravity.END;
                 lp.setMargins(0, dp(2), dp(8), dp(6));
@@ -873,11 +911,13 @@ public class MainActivity extends Activity {
         Map<String, String> feeds = new LinkedHashMap<>();
         Map<String, String> topicOf = new java.util.HashMap<>();
         List<String> words = new ArrayList<>();
-        for (Topic t : TOPICS) if (isOn(t)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1].replace("{CITY}", prefs.getString("city", "Graz"))); topicOf.put(kv[0], t.name); }
+        for (Topic t : TOPICS) if (isOn(t) || guests.contains(t.name)) for (String f : t.feeds) { String[] kv = f.split("=", 2); feeds.put(kv[0], kv[1].replace("{CITY}", prefs.getString("city", "Graz"))); topicOf.put(kv[0], t.name); }
         for (String o : prefs.getString("own", "").split(",")) {
             o = o.trim();
             if (o.length() > 1) { feeds.put(o, "gn:" + o); topicOf.put(o, o); words.add(Pattern.quote(o)); }
         }
+        // Wappen-Thema, das (noch) nicht in der Themen-Liste steht: per Suche laden
+        for (String g : guests) if (!topicOf.containsValue(g)) { feeds.put(g, "gn:" + g); topicOf.put(g, g); }
         for (Topic t : TOPICS) if (isOn(t) && t.feeds[0].contains("gn:")) words.add(Pattern.quote(t.name.split(" ")[0]));
         hl = Pattern.compile("(\\b\\d[\\d.,]*\\s?(%|Prozent|Euro|Millionen|Milliarden|Jahre|Jahren)?)" +
                 (words.isEmpty() ? "" : "|(" + String.join("|", words) + ")"), Pattern.CASE_INSENSITIVE);
@@ -1306,7 +1346,8 @@ public class MainActivity extends Activity {
     private void videoSection() {
         boolean on = false;
         for (Topic t : TOPICS) if (t.name.equals("YouTube-Vorschläge")) on = isOn(t);
-        if (!on || filter != null) return;
+        boolean asked = crest != null && crest.contains("YouTube-Vorschläge");
+        if (!asked && (!on || filter != null || crest != null)) return;
         list.addView(section("YouTube-Vorschläge"));
         int col = gcol(groupOf("YouTube-Vorschläge"));
         LinearLayout f = new LinearLayout(this);
