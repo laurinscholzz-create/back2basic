@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'">
 <title>Back to Basic</title>
 <link rel="stylesheet" href="stil.css">
 </head>
@@ -25,6 +25,18 @@
 <main id="liste" tabindex="-1"></main>
 <section id="leser" tabindex="-1"></section>
 <dialog id="look-dialog"></dialog>
+<div id="gruss" role="dialog" aria-label="Begrüßung">
+  <div class="truhe">
+    <div class="deckel"><i class="ranke"></i></div>
+    <div class="kasten">
+      <div class="tafel"><p>Nimm dir Zeit</p></div>
+      <button type="button" id="oeffnen">Öffnen</button>
+    </div>
+    <i class="naht"></i><i class="band links"></i><i class="band rechts"></i><i class="rand"></i>
+    <i class="ecke"></i><i class="ecke"></i><i class="ecke"></i><i class="ecke"></i>
+    <div class="uhr schloss" id="uhr-schloss"></div>
+  </div>
+</div>
 <script src="themen.js"></script>
 <script src="quellen.js"></script>
 <script src="app.js"></script>

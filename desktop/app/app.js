@@ -237,7 +237,7 @@ function zeigeLeser(alles = false) {
 
 function leer(hinweis) {
   const uhr = el('div', 'uhr gross');
-  const d = el('div', 'leer', [uhr, el('p', 'spruch', 'Nimm dir Zeit.'), el('p', '', hinweis)]);
+  const d = el('div', 'leer', [uhr, el('p', 'spruch', 'Gib der Zeit die Würde zurück.'), el('p', '', hinweis)]);
   maleUhr(uhr);
   return d;
 }
@@ -250,7 +250,7 @@ function merkeThemen() {
 }
 
 function themenSeite() {
-  const aus = [el('h2', 'gross', 'Was interessiert dich?'), el('p', 'status', 'Nimm dir Zeit. Klick zum An- und Ausschalten.')];
+  const aus = [el('h2', 'gross', 'Was interessiert dich?'), el('p', 'status', 'Klick zum An- und Ausschalten.')];
   for (const g of GRUPPEN.slice(0, -1)) {
     const reihe = el('div', 'reihe', g.themen.map((name) => {
       const t = THEMEN.find((x) => x.name === name);
@@ -426,7 +426,18 @@ function maleHintergrund() {
   }
 }
 
+// ---------- Begrüßung: Truhe, die sich beim Klick öffnet ----------
+function oeffneTruhe() {
+  const g = $('gruss');
+  if (g.classList.contains('auf')) return;
+  g.classList.add('auf');
+  setTimeout(() => { g.hidden = true; }, 700);
+}
+
 // ---------- Start ----------
+maleUhr($('uhr-schloss'));
+$('gruss').addEventListener('click', oeffneTruhe);
+$('oeffnen').focus({ focusVisible: false });
 neueInhalte(speicher.lies('inhalte', '{}'));
 desktop.laden(REPO_ROH + 'content.json').then((js) => {
   JSON.parse(js);
@@ -441,6 +452,7 @@ $('look').addEventListener('click', zeigeLook);
 $('look-dialog').addEventListener('click', (e) => { if (e.target === $('look-dialog')) e.target.close(); });
 addEventListener('resize', maleHintergrund);
 addEventListener('keydown', (e) => {
+  if (!$('gruss').hidden) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); oeffneTruhe(); } return; }
   // Pfeiltasten blättern durch die sichtbaren Artikel
   if (seite !== 'feed' || !['ArrowDown', 'ArrowUp'].includes(e.key) || $('look-dialog').open) return;
   const karten = [...$('liste').querySelectorAll('.karte')];
