@@ -1,6 +1,6 @@
 // Laden und Aufbereiten der Nachrichten. Fremde Texte werden nur als reiner Text weitergegeben.
 const REPO_ROH = 'https://raw.githubusercontent.com/laurinscholzz-create/back2basic/main/';
-const PRO_QUELLE = 5;
+const PRO_QUELLE = 8;
 const MAX_LESEN = 10;
 
 const suche = (q) => `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=de&gl=AT&ceid=AT:de`;
@@ -120,6 +120,10 @@ function neueInhalte(json) {
       let g = GRUPPEN.find((x) => x.name === gruppe);
       if (!g) { g = { name: gruppe, farbe: '#d8c890', themen: [] }; GRUPPEN.splice(GRUPPEN.length - 1, 0, g); }
       g.themen.push(t.name);
+    }
+    for (const [name, feeds] of Object.entries(o.extra || {})) {
+      const t = THEMEN.find((x) => x.name === name);
+      if (t) for (const f of feeds) if (!t.feeds.includes(f)) t.feeds.push(f);
     }
     for (const d of o.discover || []) if (!ENTDECKEN.includes(d)) ENTDECKEN.push(d);
   } catch { /* alte Themen behalten */ }

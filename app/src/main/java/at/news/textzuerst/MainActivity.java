@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
             new Topic("Asiatische Kultur", false, "Japan, Korea, Indien …", "Asien=gn:asiatische Kultur"),
             new Topic("Europäische Kultur", false, "Kunst, Feste, Traditionen", "Europa=gn:europäische Kultur"),
     };
-    private static final int PER_FEED = 5, MAX_PARSE = 10;
+    private static final int PER_FEED = 8, MAX_PARSE = 10;
     // Pool für "Entdecken": die App wählt selbst zufällig Themen
     private static String[] DISCOVER = {"Mathe Rätsel", "Unendlichkeit Mathematik", "Fibonacci Natur", "Goldener Schnitt",
             "Archäologie Sensationsfund", "Mythologie", "Alchemie Geschichte", "Astronomie Entdeckung", "Pilze Forschung",
@@ -313,6 +313,15 @@ public class MainActivity extends Activity {
                 if (target == null) { target = new ArrayList<>(); target.add(gn); gl.add(gl.size() - 1, target); }
                 target.add(n);
             }
+            // Mehr Quellen für bestehende Themen: "extra": {"Thema": ["Name=URL", ...]}
+            JSONObject ex = o.optJSONObject("extra");
+            if (ex != null) for (int i = 0; i < tl.size(); i++) {
+                Topic t = tl.get(i); JSONArray fa = ex.optJSONArray(t.name);
+                if (fa == null) continue;
+                java.util.List<String> fl = new ArrayList<>(java.util.Arrays.asList(t.feeds));
+                for (int k = 0; k < fa.length(); k++) if (!fl.contains(fa.getString(k))) fl.add(fa.getString(k));
+                tl.set(i, new Topic(t.name, t.def, t.hint, fl.toArray(new String[0])));
+            }
             JSONArray da = o.optJSONArray("discover");
             java.util.List<String> dl = new ArrayList<>(java.util.Arrays.asList(DISCOVER));
             for (int i = 0; da != null && i < da.length(); i++) if (!dl.contains(da.getString(i))) dl.add(da.getString(i));
@@ -399,7 +408,20 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Navigation ----------
-    private String page = "feed", filter = null;
+    private String page = "feed", filter = null, query = "", netQ = "";
+    private List<Item> netHits = new ArrayList<>(); private boolean netBusy;
+    private void searchNet(String q) {
+        netQ = q; netHits = new ArrayList<>(); netBusy = true;
+        pool.execute(() -> {
+            List<Item> got = new ArrayList<>();
+            try {
+                got = fetch("Suche", "https://news.google.com/rss/search?q=" + URLEncoder.encode(q, "UTF-8") + "&hl=de&gl=AT&ceid=AT:de");
+                for (Item it : got) { it.topic = q; it.key = "Suche"; it.group = GROUPS.length - 1; }
+            } catch (Exception ignored) { }
+            final List<Item> g = got;
+            ui.post(() -> { if (q.equals(query)) { netHits = g; netBusy = false; if (page.equals("feed")) render(false); } });
+        });
+    }
     private int editing = -1;          // welche Notiz gerade offen ist (-2 = neu)
     private boolean dirty = false;     // Themen geändert -> neu laden
     private LinearLayout root;
@@ -589,6 +611,44 @@ public class MainActivity extends Activity {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(chips);
+        // Suchleiste: Stichwort in allen geladenen Artikeln + Wissenssammlung (Wikipedia)
+        EditText search = field("Stichwort suchen …", query);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((tv, act, ev) -> {
+            query = tv.getText().toString().trim();
+            if (!query.isEmpty() && !query.equals(netQ)) searchNet(query);
+            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(tv.getWindowToken(), 0);
+            render(true);
+            return true;
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.setMargins(dp(4), 0, dp(4), dp(8));
+        list.addView(search, slp);
+        if (!query.isEmpty()) {
+            String ql = query.toLowerCase();
+            List<Item> hits = new ArrayList<>();
+            for (Item it : items) if ((it.title + " " + it.text + " " + it.topic).toLowerCase().contains(ql)) hits.add(it);
+            LinearLayout row = new LinearLayout(this);
+            String q = query;
+            row.addView(pill("✕ Suche beenden", false, v -> { query = ""; render(true); }));
+            row.addView(space(6));
+            row.addView(pill("Wissen: Wikipedia", true, v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://de.wikipedia.org/w/index.php?search=" + Uri.encode(q))))));
+            row.addView(space(6));
+            row.addView(pill("Bücher dazu", false, v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.google.com/search?tbm=bks&q=" + Uri.encode(q))))));
+            android.widget.HorizontalScrollView rs = new android.widget.HorizontalScrollView(this);
+            rs.setHorizontalScrollBarEnabled(false);
+            rs.addView(row);
+            list.addView(rs);
+            list.addView(section(hits.size() + " Treffer für „" + q + "“"));
+            for (int k = 0; k < hits.size(); k++) list.addView(card(hits.get(k), k));
+            list.addView(section("Frisch aus dem Netz"));
+            if (netHits.isEmpty()) list.addView(label(netBusy ? "Suche läuft …" : "Nichts gefunden", 14, th.muted, tf));
+            for (int k = 0; k < netHits.size(); k++) list.addView(card(netHits.get(k), hits.size() + k));
+            status.setText((hits.size() + netHits.size()) + " Treffer");
+            return sv;
+        }
         list.addView(hs);
 
         int shown = 0, i = 0;

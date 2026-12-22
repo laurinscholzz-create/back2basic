@@ -1,10 +1,116 @@
 {
-  "stand": "2026-12-20",
+  "stand": "2026-12-23",
   "topics": [
-    {"group": "Kultur", "name": "Feiertage weltweit", "hint": "Feste & Bräuche aus aller Welt", "feeds": ["Feiertage=gn:Feiertag Bräuche weltweit OR Fest Tradition"]},
-    {"group": "Kultur", "name": "Japan", "hint": "Kultur, Alltag, Traditionen", "feeds": ["Japan=gn:Japan Kultur"]},
-    {"group": "Geschichte", "name": "Mittelalter", "hint": "Burgen, Funde, Alltag", "feeds": ["Mittelalter=gn:Mittelalter Archäologie OR Mittelalter Fund"]},
-    {"group": "Mysterien & Entdecken", "name": "Mythen & Sagen", "hint": "Götter, Legenden, Sagen", "feeds": ["Mythen=gn:Mythologie OR Sagen Legenden"]}
+    {
+      "group": "Kultur",
+      "name": "Feiertage weltweit",
+      "hint": "Feste & Bräuche aus aller Welt",
+      "feeds": [
+        "Feiertage=gn:Feiertag Bräuche weltweit OR Fest Tradition"
+      ]
+    },
+    {
+      "group": "Kultur",
+      "name": "Japan",
+      "hint": "Kultur, Alltag, Traditionen",
+      "feeds": [
+        "Japan=gn:Japan Kultur"
+      ]
+    },
+    {
+      "group": "Geschichte",
+      "name": "Mittelalter",
+      "hint": "Burgen, Funde, Alltag",
+      "feeds": [
+        "Mittelalter=gn:Mittelalter Archäologie OR Mittelalter Fund"
+      ]
+    },
+    {
+      "group": "Mysterien & Entdecken",
+      "name": "Mythen & Sagen",
+      "hint": "Götter, Legenden, Sagen",
+      "feeds": [
+        "Mythen=gn:Mythologie OR Sagen Legenden"
+      ]
+    },
+    {
+      "group": "Videos",
+      "name": "YouTube & Internet",
+      "hint": "Trends, Creator, Netz-News",
+      "feeds": [
+        "Internet=gn:YouTube OR Influencer OR Social Media Trend",
+        "Netzkultur=gn:Internet Trend OR Meme OR TikTok"
+      ]
+    },
+    {
+      "group": "Kultur",
+      "name": "Bücher",
+      "hint": "neue Bücher, Bestseller, Tipps",
+      "feeds": [
+        "Bücher=gn:neues Buch OR Bestseller OR Buchtipp",
+        "Sachbuch=gn:Sachbuch neu OR Roman neu erschienen"
+      ]
+    }
   ],
-  "discover": ["Teezeremonie Japan", "Runen Geschichte", "Keltische Feste", "Chinesisches Neujahr Bräuche", "Wintersonnenwende Bräuche"]
+  "discover": [
+    "Teezeremonie Japan",
+    "Runen Geschichte",
+    "Keltische Feste",
+    "Chinesisches Neujahr Bräuche",
+    "Wintersonnenwende Bräuche"
+  ],
+  "extra": {
+    "Nachrichten Österreich": [
+      "Kleine Zeitung=gn:site:kleinezeitung.at",
+      "Die Presse=gn:site:diepresse.com",
+      "ORF Steiermark=https://rss.orf.at/steiermark.xml"
+    ],
+    "Nachrichten Deutschland": [
+      "Spiegel=https://www.spiegel.de/schlagzeilen/index.rss",
+      "Zeit=https://newsfeed.zeit.de/index"
+    ],
+    "Wissenschaft": [
+      "ORF Science=https://rss.orf.at/science.xml",
+      "Forschung=gn:Forscher entdecken OR Studie zeigt"
+    ],
+    "Physik": [
+      "Welt der Physik=gn:site:weltderphysik.de",
+      "Teilchen=gn:Quantenphysik OR Teilchenphysik OR CERN"
+    ],
+    "Sterne & Weltall": [
+      "Raumfahrt=gn:Raumfahrt OR NASA OR ESA"
+    ],
+    "Geschichte & Archäologie": [
+      "Funde=gn:Archäologen Fund",
+      "Römer=gn:Römer Ausgrabung",
+      "Ägypten=gn:Ägypten Archäologie OR Pharao"
+    ],
+    "Psychologie": [
+      "Psychologie Heute=gn:site:psychologie-heute.de",
+      "Hirnforschung=gn:Hirnforschung OR Neurowissenschaft"
+    ],
+    "Islam": [
+      "Islam Feste=gn:Ramadan OR Muslime Österreich OR Moschee"
+    ],
+    "Christentum": [
+      "Kirche=gn:Kirche Österreich OR Papst",
+      "Christ Feste=gn:Weihnachten Tradition OR Advent Brauch OR Ostern Brauch"
+    ],
+    "Musik": [
+      "Konzerte=gn:Konzert Tour 2027",
+      "Songs=gn:neue Single OR neues Album"
+    ],
+    "Kelten": [
+      "Kelten Funde=gn:keltisch Fund OR Kelten Archäologie"
+    ],
+    "Japan": [
+      "Japan News=gn:Japan Tradition OR Tokio"
+    ],
+    "Mythen & Sagen": [
+      "Götter=gn:griechische Mythologie OR nordische Mythologie"
+    ],
+    "Mittelalter": [
+      "Burgen=gn:Burg Geschichte OR Ritter"
+    ]
+  }
 }
