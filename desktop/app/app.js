@@ -441,7 +441,6 @@ function oeffneTruhe() {
 }
 
 // ---------- Start ----------
-maleUhr($('uhr-schloss'));
 $('gruss').addEventListener('click', oeffneTruhe);
 neueInhalte(speicher.lies('inhalte', '{}'));
 desktop.laden(REPO_ROH + 'content.json').then((js) => {
