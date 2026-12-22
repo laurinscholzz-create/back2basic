@@ -17,11 +17,13 @@ class Crest {
     }
 
     static final Crest[] ALL = {
+            new Crest("nachrichten", "Nachrichten", R.drawable.w_nachrichten, "Nachrichten Österreich", "Nachrichten Deutschland"),
             new Crest("kelten", "Kelten", R.drawable.w_kelten, "Kelten"),
             new Crest("china", "China", R.drawable.w_china, "Chinesische Kultur"),
             new Crest("ki", "KI & Technik", R.drawable.w_ki, "KI & Technik"),
             new Crest("medizin", "Medizin", R.drawable.w_medizin, "Medizin & Gesundheit"),
             new Crest("tcm", "TCM", R.drawable.w_tcm, "TCM"),
+            new Crest("physik", "Physik", R.drawable.w_physik, "Physik"),
             new Crest("mathe", "Mathe", R.drawable.w_mathe, "Mathe", "Mathe-Facts", "Mathe-Mysterien"),
             new Crest("musik", "Musik", R.drawable.w_musik, "Musik", "Rap-News", "Rock", "Metal"),
             new Crest("spiele", "Spiele", R.drawable.w_spiele, "Videospiele", "GTA 6", "Pokémon", "Magic: The Gathering", "Zelda",

@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -139,22 +138,22 @@ public class MainActivity extends Activity {
     // ---------- Looks ----------
     static class Theme {
         String name; int bgTop, bgBottom, card, title, body, muted, accent, accent2, line;
-        Typeface head, txt; boolean map;
-        Theme(String n, int bt, int bb, int c, int t, int b, int m, int a, int a2, int l, Typeface h, Typeface x, boolean map) {
-            name = n; bgTop = bt; bgBottom = bb; card = c; title = t; body = b; muted = m; accent = a; accent2 = a2; line = l; head = h; txt = x; this.map = map;
+        Typeface head, txt; boolean light;
+        Theme(String n, int bt, int bb, int c, int t, int b, int m, int a, int a2, int l, Typeface h, Typeface x, boolean light) {
+            name = n; bgTop = bt; bgBottom = bb; card = c; title = t; body = b; muted = m; accent = a; accent2 = a2; line = l; head = h; txt = x; this.light = light;
         }
     }
     private static final Typeface SERIF_B = Typeface.create("serif", Typeface.BOLD);
     private static final Typeface SERIF = Typeface.create("serif", Typeface.NORMAL);
     private static final Typeface COND_B = Typeface.create("sans-serif-condensed", Typeface.BOLD);
     private static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
+    // genau zwei Modi, Farben wie in der Desktop-App (desktop/app/stil.css)
     private static final Theme[] THEMES = {
-            new Theme("Steampunk", 0xFF141210, 0xFF070606, 0xDD1A1815, 0xFFEDE3D0, 0xFFB5AC9C, 0xFF7D7466, 0xFFC8963E, 0xFFE0B060, 0xFF4A3F30, SERIF_B, SERIF, false),
-            new Theme("Patina", 0xFF2B4A44, 0xFF14211F, 0xB3162623, 0xFFF3E6D6, 0xFFB9CEC6, 0xFF7FA398, 0xFFD9844A, 0xFF6FC2A8, 0x55D9844A, SERIF_B, SERIF, false),
-            new Theme("Alte Karte", 0xFFE8D3A9, 0xFFC9A66B, 0x55FFF4DC, 0xFF3B2412, 0xFF4E3620, 0xFF7A5A36, 0xFF8B2E16, 0xFF8B2E16, 0x553B2412, SERIF_B, SERIF, true),
-            new Theme("Dunkel", 0xFF141414, 0xFF0B0B0B, 0xFF1E1E1E, 0xFFFFFFFF, 0xFFC4C4C4, 0xFF8A8A8A, 0xFFEF5350, 0xFFFF8A80, 0xFF2C2C2C, COND_B, SANS, false),
-            new Theme("Neon", 0xFF0A0614, 0xFF000000, 0xFF140E24, 0xFFF1EBFF, 0xFFB9B2D6, 0xFF7C74A0, 0xFFB388FF, 0xFF4FC3F7, 0xFF2A2142, COND_B, SANS, false),
+            new Theme("Dark", 0xFF000000, 0xFF000000, 0xFF0C0B0A, 0xFFFFFFFF, 0xFFE6E6E6, 0xFFA3A09A, 0xFFC8963E, 0xFFE0B060, 0xFF4A3F30, SERIF_B, SERIF, false),
+            new Theme("Gold", 0xFFE9CF8C, 0xFFD3A94F, 0xFFF7EAC6, 0xFF06332C, 0xFF1D4039, 0xFF3A5148, 0xFF0A4A40, 0xFF7A3D00, 0xFFA8822F, SERIF_B, SERIF, true),
     };
+    // Unten-Leiste im Gold Mode: dunkelgrün mit goldener Schrift
+    private static final Theme GREEN_BAR = new Theme("", 0xFF0A3A33, 0xFF06231F, 0xFF0A3A33, 0xFFF7E3A8, 0xFFECDCAE, 0xFFC5BB93, 0xFFE9C46F, 0xFFE9C46F, 0xFFD6A94F, SERIF_B, SERIF, false);
     private static final String[] FONT_NAMES = {"Serif", "Schreibmaschine", "Schmal", "Handschrift", "Verspielt", "Kapitälchen", "Leicht", "Kräftig", "Mono"};
     private static final String[] FONT_FAM = {"serif", "serif-monospace", "sans-serif-condensed", "cursive", "casual", "sans-serif-smallcaps", "sans-serif-light", "sans-serif-black", "monospace"};
     private Typeface hf, tf;
@@ -175,7 +174,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getPreferences(MODE_PRIVATE);
-        th = THEMES[prefs.getInt("look", 0) % THEMES.length];
+        th = THEMES[prefs.getInt("mode", 0) % THEMES.length];
         applyContent(prefs.getString("content", ""));
         build();
         // vom Wappen aus direkt zum Thema, ohne Begrüßung
@@ -187,8 +186,8 @@ public class MainActivity extends Activity {
 
     /** Begrüßung beim Öffnen: Schloss dreht sich, Truhe geht auf, dahinter liegt der Feed. Antippen überspringt. */
     private void welcome() {
-        ChestView w = new ChestView(this);
-        w.setContentDescription("Nimm dir Zeit");
+        ChestView w = new ChestView(this, th.light);
+        w.setContentDescription("Nimm dir Zeit. Du hast sie noch.");
         addContentView(w, new FrameLayout.LayoutParams(-1, -1));
         android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
         a.setDuration(2300);
@@ -208,14 +207,16 @@ public class MainActivity extends Activity {
         float p = 0f;
         private static final float SEAM = 375, KX = 470, KY = 322, KR = 47;
         private final android.graphics.Bitmap bm;
+        private final int back;
         private final Paint pic = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), glow = new Paint();
         private final Path lid = new Path(), chest = new Path(), key = new Path();
 
-        ChestView(android.content.Context c) {
+        ChestView(android.content.Context c, boolean gold) {
             super(c);
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
             o.inScaled = false;
-            bm = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.welcome, o);
+            bm = android.graphics.BitmapFactory.decodeResource(getResources(), gold ? R.drawable.welcome_gold : R.drawable.welcome, o);
+            back = gold ? 0x041917 : 0x050505;
             // Umriss des Schlosses: es bleibt am unteren Teil
             float[] l = {388, 250, 430, 232, 512, 232, 553, 250, 560, 285, 553, 325, 560, 350, 553, 385, 515, 402, 505, 425, 470, 440,
                     435, 425, 425, 402, 388, 385, 381, 350, 390, 325, 381, 285};
@@ -244,7 +245,7 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas cv) {
             float turn = part(p, 0.17f, 0.45f), open = part(p, 0.45f, 1f), light = part(p, 0.40f, 0.60f), fade = part(p, 0.52f, 0.85f);
             int w = getWidth(), h = getHeight();
-            cv.drawColor(((int) (255 * (1 - fade)) << 24) | 0x050505);
+            cv.drawColor(((int) (255 * (1 - fade)) << 24) | back);
             float s = Math.min(w / 941f, h / 1672f), up = (h + 200 * s) * 0.5f * open, down = h * 0.95f * open;
             cv.save();
             cv.translate((w - 941 * s) / 2, (h - 1672 * s) / 2);
@@ -430,11 +431,10 @@ public class MainActivity extends Activity {
         frame = new FrameLayout(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        frame.setBackground(th.map ? new MapDrawable(th) : th.name.equals("Steampunk") ? new GearDrawable(th) : th.name.equals("Patina") ? new PatinaDrawable(th) :
-                new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{th.bgTop, th.bgBottom}));
+        frame.setBackground(new GearDrawable(th, th.light ? getResources() : null));
         getWindow().setStatusBarColor(th.bgTop);
-        getWindow().setNavigationBarColor(th.bgBottom);
-        getWindow().getDecorView().setSystemUiVisibility(th.map ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
+        getWindow().setNavigationBarColor(th.light ? GREEN_BAR.bgBottom : th.bgBottom);
+        getWindow().getDecorView().setSystemUiVisibility(th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -472,6 +472,13 @@ public class MainActivity extends Activity {
 
     private LinearLayout nav;
     private void buildNav() {
+        Theme mode = th;
+        if (th.light) th = GREEN_BAR;
+        fillNav();
+        th = mode;
+    }
+
+    private void fillNav() {
         nav.removeAllViews();
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(10), dp(8), dp(10), dp(10));
@@ -622,6 +629,8 @@ public class MainActivity extends Activity {
             case "Japan": return R.drawable.art_japan;
             case "Mittelalter": return R.drawable.art_mittelalter;
             case "Mythen & Sagen": return R.drawable.art_mythen;
+            case "Physik": return R.drawable.art_physik;
+            case "Nachrichten Österreich": case "Nachrichten Deutschland": return R.drawable.art_nachrichten;
             case "Kelten": return R.drawable.art_kelten;
             case "Chinesische Kultur": return R.drawable.art_china;
             case "KI & Technik": return R.drawable.art_ki;
@@ -645,21 +654,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Rundes Wappen zu einem Thema, 0 = keins. */
+    private int badge(String topic) {
+        if (art(topic) == 0) return 0;
+        for (Crest c : Crest.ALL) if (java.util.Arrays.asList(c.topics).contains(topic)) return c.image;
+        return 0;
+    }
+
     private View section(String t) {
         int col = gcol(groupOf(t));
         LinearLayout s = new LinearLayout(this);
         s.setGravity(Gravity.CENTER_VERTICAL);
         s.setPadding(dp(8), dp(18), dp(8), dp(4));
-        int art = art(t);
-        if (art != 0) {
-            // kleines Themen-Bild als rundes Medaillon
+        int badge = badge(t);
+        if (badge != 0) {
             android.widget.ImageView m = new android.widget.ImageView(this);
-            m.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            m.setImageResource(art);
-            m.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
-            });
-            m.setClipToOutline(true);
+            m.setImageResource(badge);
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(76), dp(76));
             mp.rightMargin = dp(12);
             s.addView(m, mp);
@@ -947,12 +957,12 @@ public class MainActivity extends Activity {
             }
             c.addView(fr);
         }
-        c.addView(label("Look", 16, th.title, hf));
+        c.addView(label("Modus", 16, th.title, hf));
         Flow looks = new Flow(this, dp(6));
         for (int i = 0; i < THEMES.length; i++) {
             final int k = i;
             looks.addView(pill(THEMES[i].name, THEMES[i] == th, v -> {
-                prefs.edit().putInt("look", k).apply();
+                prefs.edit().putInt("mode", k).apply();
                 th = THEMES[k];
                 rebuild(true);
             }));
@@ -1156,7 +1166,7 @@ public class MainActivity extends Activity {
         return GROUPS.length - 1;
     }
     private int gcol(int g) {
-        return th.map ? blend(GROUP_COL[g % GROUP_COL.length], 0xFF3B2412, 0.45f) : GROUP_COL[g % GROUP_COL.length];
+        return th.light ? blend(GROUP_COL[g % GROUP_COL.length], 0xFF06231F, 0.62f) : GROUP_COL[g % GROUP_COL.length];
     }
 
     private LinearLayout.LayoutParams cardParams(int i) {
@@ -1190,7 +1200,7 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(new BlobDrawable(it.title.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, col, 0.09f), blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
+                blend(th.card, col, 0.09f), th.light ? 0xFFF3DFA8 : blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
         c.setPadding(dp(24), dp(18), dp(24), dp(18));
 
         TextView src = new TextView(this);
@@ -1281,7 +1291,7 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(24), dp(22), dp(24), dp(24));
         c.setBackground(new BlobDrawable(it.link.hashCode(), getResources().getDisplayMetrics().density,
-                blend(th.card, col, 0.08f), blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
+                blend(th.card, col, 0.08f), th.light ? 0xFFF3DFA8 : blend(th.card, 0xFF000000, 0.25f), (col & 0x00FFFFFF) | 0x77000000));
 
         // ein einfaches Bild (aus dem Feed oder der Original-Seite)
         android.widget.ImageView img = new android.widget.ImageView(this);
@@ -1616,7 +1626,11 @@ public class MainActivity extends Activity {
     // ---------- Hintergrund "Steampunk" ----------
     static class GearDrawable extends Drawable {
         private final Theme t;
-        GearDrawable(Theme t) { this.t = t; }
+        private final android.graphics.Bitmap leaf;   // Blattgold, nur im Gold Mode
+        GearDrawable(Theme t, android.content.res.Resources gold) {
+            this.t = t;
+            leaf = gold == null ? null : android.graphics.BitmapFactory.decodeResource(gold, R.drawable.blattgold);
+        }
         private static void gear(Canvas cv, Paint p, float cx, float cy, float r, int teeth) {
             Path g = new Path();
             for (int i = 0; i < teeth * 4; i++) {
@@ -1642,121 +1656,34 @@ public class MainActivity extends Activity {
             p.setShader(new LinearGradient(0, 0, 0, h, t.bgTop, t.bgBottom, Shader.TileMode.CLAMP));
             cv.drawRect(r, p);
             p.setShader(null);
+            if (leaf != null) {
+                android.graphics.BitmapShader sh = new android.graphics.BitmapShader(leaf, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR);
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                m.setScale(w / 640f, w / 640f);
+                sh.setLocalMatrix(m);
+                p.setShader(sh);
+                cv.drawRect(r, p);
+                p.setShader(null);
+                p.setColor(0xBBF3DFA8);
+                cv.drawRect(r, p);
+            }
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(3);
-            p.setColor(0x1AC8963E);
+            p.setColor(t.light ? 0x1F06332C : 0x1AC8963E);
             gear(cv, p, w * 0.95f, h * 0.12f, w * 0.28f, 14);
             gear(cv, p, w * 0.62f, h * 0.2f, w * 0.13f, 9);
             gear(cv, p, w * 0.05f, h * 0.72f, w * 0.33f, 16);
             gear(cv, p, w * 0.4f, h * 0.86f, w * 0.14f, 10);
-            p.setColor(0x15B87333);
+            p.setColor(t.light ? 0x1806332C : 0x15B87333);
             gear(cv, p, w * 0.9f, h * 0.95f, w * 0.2f, 12);
             // Nieten am Rand
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x33C8963E);
+            p.setColor(t.light ? 0x5506332C : 0x33C8963E);
             for (int y = h / 24; y < h; y += h / 12) { cv.drawCircle(w * 0.02f, y, 4, p); cv.drawCircle(w * 0.98f, y, 4, p); }
+            if (t.light) return;
             // Vignette
             p.setShader(new RadialGradient(w / 2f, h / 2f, (float) Math.hypot(w, h) * 0.6f,
                     new int[]{0x00000000, 0x00000000, 0x99000000}, new float[]{0f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-            cv.drawRect(r, p);
-        }
-        @Override public void setAlpha(int a) { }
-        @Override public void setColorFilter(ColorFilter cf) { }
-        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
-    }
-
-    // ---------- Hintergrund "Kupfer-Patina" ----------
-    static class PatinaDrawable extends Drawable {
-        private final Theme t;
-        PatinaDrawable(Theme t) { this.t = t; }
-        @Override public void draw(Canvas cv) {
-            Rect r = getBounds();
-            int w = r.width(), h = r.height();
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            // Kupfer-Grund
-            p.setShader(new LinearGradient(0, 0, w, h, new int[]{0xFF7A4528, 0xFF4E2C1A, 0xFF6B3A20}, null, Shader.TileMode.CLAMP));
-            cv.drawRect(r, p);
-            Random rnd = new Random(7);
-            // Grünspan-Flecken
-            int[] cols = {0xEE3E7A6C, 0xDD4F8F7E, 0xCC2E5E54, 0xBB6FB3A0};
-            for (int i = 0; i < 46; i++) {
-                float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h, rad = w * (0.12f + rnd.nextFloat() * 0.35f);
-                int c = cols[rnd.nextInt(cols.length)];
-                p.setShader(new RadialGradient(x, y, rad, new int[]{c, c & 0x88FFFFFF, 0x00000000},
-                        new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
-                cv.drawCircle(x, y, rad, p);
-            }
-            p.setShader(null);
-            // feine Körnung
-            for (int i = 0; i < 1500; i++) {
-                p.setColor(rnd.nextBoolean() ? 0x18FFFFFF : 0x22000000);
-                cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, 1 + rnd.nextFloat() * 2, p);
-            }
-            // abdunkeln, damit Text lesbar bleibt
-            p.setShader(new LinearGradient(0, 0, 0, h, 0x66000000, 0x99000000, Shader.TileMode.CLAMP));
-            cv.drawRect(r, p);
-        }
-        @Override public void setAlpha(int a) { }
-        @Override public void setColorFilter(ColorFilter cf) { }
-        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
-    }
-
-    // ---------- Hintergrund "Alte Karte" ----------
-    static class MapDrawable extends Drawable {
-        private final Theme t;
-        MapDrawable(Theme t) { this.t = t; }
-        @Override public void draw(Canvas cv) {
-            Rect r = getBounds();
-            int w = r.width(), h = r.height();
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setShader(new LinearGradient(0, 0, w * 0.3f, h, t.bgTop, t.bgBottom, Shader.TileMode.CLAMP));
-            cv.drawRect(r, p);
-            p.setShader(null);
-            Random rnd = new Random(42);
-            // Kaffeeflecken
-            for (int i = 0; i < 9; i++) {
-                float x = rnd.nextFloat() * w, y = rnd.nextFloat() * h, rad = w * (0.08f + rnd.nextFloat() * 0.22f);
-                p.setShader(new RadialGradient(x, y, rad, new int[]{0x00000000, 0x1A6B3E14, 0x336B3E14, 0x00000000},
-                        new float[]{0f, 0.75f, 0.9f, 1f}, Shader.TileMode.CLAMP));
-                cv.drawCircle(x, y, rad, p);
-            }
-            p.setShader(null);
-            // Längen- und Breitengrade
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2);
-            p.setColor(0x225C3A1A);
-            p.setPathEffect(new DashPathEffect(new float[]{14, 10}, 0));
-            for (int x = w / 6; x < w; x += w / 6) cv.drawLine(x, 0, x, h, p);
-            for (int y = h / 10; y < h; y += h / 10) cv.drawLine(0, y, w, y, p);
-            p.setPathEffect(null);
-            // Küstenlinie
-            Path coast = new Path();
-            coast.moveTo(-10, h * 0.62f);
-            for (int i = 1; i <= 12; i++)
-                coast.quadTo(w * (i - 0.5f) / 12, h * (0.55f + rnd.nextFloat() * 0.15f), w * i / 12f, h * (0.58f + rnd.nextFloat() * 0.1f));
-            p.setColor(0x305C3A1A);
-            p.setStrokeWidth(3);
-            cv.drawPath(coast, p);
-            // Kompassrose
-            float cx = w * 0.8f, cy = h * 0.82f, s = w * 0.12f;
-            p.setColor(0x405C3A1A);
-            cv.drawCircle(cx, cy, s, p);
-            cv.drawCircle(cx, cy, s * 0.8f, p);
-            Path star = new Path();
-            for (int i = 0; i < 8; i++) {
-                double a = Math.PI / 4 * i, a2 = a + Math.PI / 8;
-                float len = (i % 2 == 0) ? s * 1.15f : s * 0.6f;
-                if (i == 0) star.moveTo(cx + (float) Math.sin(a) * len, cy - (float) Math.cos(a) * len);
-                else star.lineTo(cx + (float) Math.sin(a) * len, cy - (float) Math.cos(a) * len);
-                star.lineTo(cx + (float) Math.sin(a2) * s * 0.18f, cy - (float) Math.cos(a2) * s * 0.18f);
-            }
-            star.close();
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0x305C3A1A);
-            cv.drawPath(star, p);
-            // verbrannte Ränder
-            p.setShader(new RadialGradient(w / 2f, h / 2f, (float) Math.hypot(w, h) * 0.55f,
-                    new int[]{0x00000000, 0x00000000, 0x553A1C08, 0xCC1E0E04}, new float[]{0f, 0.6f, 0.88f, 1f}, Shader.TileMode.CLAMP));
             cv.drawRect(r, p);
         }
         @Override public void setAlpha(int a) { }
