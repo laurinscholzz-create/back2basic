@@ -1,7 +1,7 @@
 {
   "name": "back-to-basic",
   "productName": "Back to Basic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Gib der Zeit die Würde zurück.",
   "main": "app/main.js",
   "private": true,

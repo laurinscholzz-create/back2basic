@@ -107,6 +107,7 @@ em { font-style: normal; color: var(--gold); }
 #leser { padding-inline: clamp(24px, 5vw, 64px); }
 article, .raster, .aehnlich { max-width: 680px; margin-inline: auto; }
 .titelbild { display: block; width: 100%; max-height: 300px; margin-bottom: 22px; border-radius: 26px; object-fit: cover; }
+.titelbild.grund { height: 300px; object-fit: contain; background: #000; }
 article h2 { margin-top: 6px; font-size: 32px; line-height: 1.2; color: var(--titel); overflow-wrap: anywhere; text-wrap: balance; }
 .text { margin: 20px 0; font-size: 18px; line-height: 1.7; user-select: text; }
 .text p + p { margin-top: 1em; }

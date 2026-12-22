@@ -50,17 +50,19 @@ function leseFeed(xml, quelle) {
   return items;
 }
 
-async function heuteVor() {
+async function heuteVor(art) {
   const jetzt = new Date();
   const tag = String(jetzt.getMonth() + 1).padStart(2, '0') + '/' + String(jetzt.getDate()).padStart(2, '0');
   for (const sprache of ['de', 'en']) {
     try {
-      const json = JSON.parse(await desktop.laden(`https://api.wikimedia.org/feed/v1/wikipedia/${sprache}/onthisday/selected/${tag}`));
-      return json.selected.slice(0, MAX_LESEN).map((o) => {
+      const json = JSON.parse(await desktop.laden(`https://api.wikimedia.org/feed/v1/wikipedia/${sprache}/onthisday/${art}/${tag}`));
+      // Die Geburtstagsliste ist lang und nach Jahr sortiert: quer durch die Zeit auswählen
+      const schritt = art === 'births' ? Math.max(1, Math.floor(json.births.length / PRO_QUELLE)) : 1;
+      return json[art].filter((_, i) => i % schritt === 0).slice(0, MAX_LESEN).map((o) => {
         const seite = o.pages?.[0];
         const voll = seite?.extract || '';
         return {
-          quelle: `Heute vor ${jetzt.getFullYear() - o.year} Jahren`, herkunft: String(o.year), titel: o.text,
+          quelle: `Heute vor ${jetzt.getFullYear() - o.year} Jahren${art === 'births' ? ' geboren' : ''}`, herkunft: String(o.year), titel: o.text,
           text: kuerzen(voll, 320), voll, link: seite?.content_urls?.desktop?.page || `https://${sprache}.wikipedia.org`,
           bild: webAdresse(seite?.thumbnail?.source), wiki: true,
         };
@@ -77,7 +79,8 @@ async function ladeQuelle(feed, stadt) {
   for (const ziel of feed.slice(trenn + 1).split('|')) {
     try {
       let items;
-      if (ziel === 'wiki') items = await heuteVor();
+      if (ziel === 'wiki') items = await heuteVor('selected');
+      else if (ziel === 'wikibirths') items = await heuteVor('births');
       else if (ziel === 'discover') {
         const q = ENTDECKEN[Math.floor(Math.random() * ENTDECKEN.length)];
         items = leseFeed(await desktop.laden(suche(q)), 'Entdeckt: ' + q);
