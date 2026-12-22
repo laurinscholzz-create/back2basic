@@ -432,12 +432,12 @@ function maleHintergrund() {
   }
 }
 
-// ---------- Begrüßung: Truhe, die sich beim Klick öffnet ----------
+// ---------- Begrüßung: Schloss dreht sich, Truhe geht auf ----------
 function oeffneTruhe() {
   const g = $('gruss');
-  if (g.classList.contains('auf')) return;
+  if (g.classList.contains('auf')) { g.hidden = true; return; } // zweiter Klick überspringt
   g.classList.add('auf');
-  setTimeout(() => { g.hidden = true; }, 700);
+  setTimeout(() => { g.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2000);
 }
 
 // ---------- Start ----------

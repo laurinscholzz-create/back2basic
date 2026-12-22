@@ -139,12 +139,25 @@ body[data-modus="gold"] .text p:first-child::first-letter { color: #0a4a40; }
 
 dialog { width: min(560px, 90vw); padding: 10px 30px 28px; border: 1px solid var(--akzent); border-radius: 30px; background: var(--flaeche); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Begrüßung: schwarze Truhe im Dark Mode, goldene im Gold Mode */
-#gruss { position: fixed; inset: 0; z-index: 10; padding: 0; border: 0; background: #060706; transition: opacity .6s; }
-[data-modus="gold"] #gruss { background: #041a16; }
-#gruss[hidden], [data-modus="dark"] #gruss .golden, [data-modus="gold"] #gruss .schwarz { display: none; }
-#gruss img { display: block; width: 100vw; height: 100vh; object-fit: contain; transition: transform .7s; }
-#gruss.auf { opacity: 0; }
-#gruss.auf img { transform: scale(1.08); }
+#gruss { --bild: url(bilder/truhe.webp); --grund: #060706; position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 0; border: 0; background: var(--grund); overflow: hidden; }
+[data-modus="gold"] #gruss { --bild: url(bilder/truhe-gold.webp); --grund: #041a16; }
+#gruss[hidden] { display: none; }
+.truhe { position: relative; height: 100vh; aspect-ratio: 941 / 1672; }
+.truhe i { position: absolute; inset: 0; background: var(--bild) center / 100% 100%; }
+.deckel { clip-path: polygon(5% 2.5%, 95% 2.5%, 95% 20.6%, 59% 20.6%, 59% 17%, 56% 14.6%, 44% 14.6%, 41% 17%, 41% 20.6%, 5% 20.6%); }
+.kasten { clip-path: polygon(5% 20.55%, 41% 20.55%, 41% 17%, 44% 14.55%, 56% 14.55%, 59% 17%, 59% 20.55%, 95% 20.55%, 95% 97.5%, 5% 97.5%); }
+.schloss { clip-path: circle(4.9% at 50% 19.5%); transform-origin: 50% 19.5%; }
+.truhe .licht { inset: -20% -60%; background: radial-gradient(closest-side at 50% 30%, #ffe9a8, #e0a63cbb 35%, transparent); opacity: 0; }
+#gruss.auf { animation: grund .8s .75s ease-in both; }
+.auf .schloss { animation: dreh .65s cubic-bezier(.5, 0, .3, 1) both, runter 1s .8s cubic-bezier(.6, 0, .9, .5) forwards; }
+.auf .deckel { animation: hoch 1s .8s cubic-bezier(.6, 0, .9, .5) both; }
+.auf .kasten { animation: runter 1s .8s cubic-bezier(.6, 0, .9, .5) both; }
+.auf .licht { animation: schein 1.3s .65s ease-in-out both; }
+@keyframes grund { to { background: transparent; } }
+@keyframes dreh { to { rotate: 90deg; } }
+@keyframes hoch { to { translate: 0 -40vh; } }
+@keyframes runter { to { translate: 0 100vh; } }
+@keyframes schein { 45% { opacity: 1; } 100% { opacity: 0; } }
