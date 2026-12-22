@@ -136,7 +136,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .truhe { position: relative; height: 100%; display: grid; grid-template-rows: 32fr 68fr; box-shadow: 0 18px 50px #000; }
 .deckel, .kasten { position: relative; display: grid; place-items: center; background: url(truhe/holz.webp); box-shadow: inset 0 0 90px #000c; transition: transform .7s cubic-bezier(.6, 0, .8, .4); }
 .kasten { align-content: center; gap: 26px; padding-top: 50px; }
-.truhe i { position: absolute; background: url(truhe/gold.webp) center / 420px; }
+.truhe i { position: absolute; pointer-events: none; background: url(truhe/gold.webp) center / 420px; }
 .rand { inset: 0; padding: 12px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .naht { left: 0; right: 0; top: calc(32% - 15px); height: 30px; border-block: 1px solid #fff3c8aa; box-shadow: 0 5px 12px #000b; }
 .naht::after { content: ""; position: absolute; inset: 13px 0 auto; height: 3px; background: #0b0704; }
@@ -152,7 +152,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .ranke { width: min(38vw, 520px); aspect-ratio: 10 / 3; margin-top: -30px; mask: url(truhe/ranke.svg) center / contain no-repeat; }
 .schloss { position: absolute; left: 50%; top: 32%; width: clamp(110px, 19vh, 160px); translate: -50% -50%; filter: drop-shadow(0 6px 8px #000c); }
 .tafel { position: relative; padding: 16px clamp(28px, 5vw, 70px) 20px; background: url(truhe/gold.webp) center / 512px; outline: 2px solid #0a3a33; outline-offset: -9px; box-shadow: 0 0 0 1px #fff3c8aa, 0 8px 22px #000c; }
-.tafel p { font: clamp(64px, 8.6vw, 128px)/1.25 "Fleur De Leah", cursive; color: #06332c; white-space: nowrap; }
+.tafel p { font: clamp(50px, 7.6vw, 128px)/1.25 "Fleur De Leah", cursive; color: #06332c; white-space: nowrap; }
 #oeffnen { padding: 9px 34px; border: 1px solid #d6a94f; border-radius: 99px; background: #0a3a33; color: #f3dfae; font: 17px var(--schrift-titel); }
 #oeffnen:hover { background: #0f4d44; }
 .auf { opacity: 0; }
