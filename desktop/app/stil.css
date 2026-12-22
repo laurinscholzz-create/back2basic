@@ -1,0 +1,163 @@
+body {
+  --oben: #000; --unten: #000; --flaeche: #0c0b0a; --titel: #fff; --text: #e6e6e6; --leise: #a3a09a;
+  --akzent: #c8963e; --gold: #e0b060; --linie: #4a3f30; --farbe: var(--akzent);
+  --schrift-titel: Georgia, "Noto Serif", serif; --schrift-text: Georgia, "Noto Serif", serif;
+}
+body { --zahnrad: #c8963e; }
+body[data-modus="gold"] {
+  --oben: #e9cf8c; --unten: #d3a94f; --flaeche: #f7eac6; --titel: #06332c; --text: #1d4039; --leise: #3a5148;
+  --akzent: #0a4a40; --gold: #7a3d00; --linie: #a8822f; --zahnrad: #06332c;
+  background: linear-gradient(#f3dfa8bb, #f3dfa8bb), url(bilder/blattgold.webp) center / 640px;
+}
+body[data-modus="gold"] aside {
+  --titel: #f7e3a8; --text: #ecdcae; --leise: #c5bb93; --akzent: #d6a94f; --gold: #e9c46f; --linie: #3f6a55; --flaeche: #0a3a33; --unten: #06231f; --farbe: #d6a94f;
+  background: #0a3a33; color: var(--text); border-right: 3px solid #d6a94f;
+}
+body[data-titel="schreibmaschine"] { --schrift-titel: "American Typewriter", "Courier New", monospace; }
+body[data-titel="schmal"] { --schrift-titel: "Avenir Next Condensed", "Arial Narrow", sans-serif; }
+body[data-titel="klar"] { --schrift-titel: "Avenir Next", system-ui, sans-serif; }
+body[data-titel="handschrift"] { --schrift-titel: "Bradley Hand", "Noteworthy", cursive; }
+body[data-text="schreibmaschine"] { --schrift-text: "American Typewriter", "Courier New", monospace; }
+body[data-text="schmal"] { --schrift-text: "Avenir Next Condensed", "Arial Narrow", sans-serif; }
+body[data-text="klar"] { --schrift-text: "Avenir Next", system-ui, sans-serif; }
+body[data-text="handschrift"] { --schrift-text: "Bradley Hand", "Noteworthy", cursive; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; grid-template-columns: 236px minmax(320px, 420px) 1fr; overflow: hidden;
+  background: linear-gradient(var(--oben), var(--unten)); color: var(--text); font: 16px/1.55 var(--schrift-text);
+}
+body[data-seite="themen"] { grid-template-columns: 236px 1fr 0; }
+#hintergrund { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#ziehen { position: fixed; inset: 0 0 auto; height: 34px; -webkit-app-region: drag; }
+h1, h2, h3, strong, .pille, .quelle { font-family: var(--schrift-titel); }
+h1, h2, h3, p { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--linie); border: 3px solid transparent; border-radius: 9px; background-clip: padding-box; }
+
+/* Seitenleiste */
+aside { display: flex; flex-direction: column; min-height: 0; padding: 46px 16px 16px; border-right: 1px solid var(--linie); }
+.marke { text-align: center; }
+.marke .uhr { width: 92px; margin: 0 auto 10px; }
+h1 { font-size: 25px; line-height: 1.2; color: var(--titel); }
+.slogan { margin-top: 2px; font-size: 14px; font-style: italic; color: var(--gold); }
+nav { display: grid; gap: 6px; margin: 22px 0 16px; }
+nav .pille { font-size: 16px; }
+nav .pille:not(.an) { border-color: transparent; }
+#themenliste { flex: 1; min-height: 0; overflow-y: auto; padding-top: 10px; border-top: 1px solid var(--linie); }
+.thema {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 10px 5px 5px; border: 0; border-radius: 99px;
+  background: none; text-align: left; font-size: 14px; line-height: 1.25;
+}
+.thema:hover { background: color-mix(in srgb, var(--farbe) 12%, transparent); }
+.thema.an { background: color-mix(in srgb, var(--farbe) 24%, transparent); color: var(--titel); }
+.mini { width: 30px; height: 30px; flex: none; }
+.punkt { width: 10px; height: 10px; margin: 10px; border-radius: 50%; background: var(--farbe); flex: none; }
+.fuss { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+#neu-laden { flex-basis: 100%; }
+.fuss .pille { flex-grow: 1; padding-inline: 6px; font-size: 13px; }
+
+/* Bausteine */
+.pille {
+  padding: 7px 16px; border: 1px solid var(--linie); border-radius: 99px; background: none; color: var(--text);
+  font-size: 14px; line-height: 1.4; transition: background .15s, border-color .15s;
+}
+.pille:hover { border-color: var(--farbe); }
+.pille.an { background: color-mix(in srgb, var(--farbe) 20%, transparent); border-color: var(--farbe); color: var(--titel); }
+.wahl { display: inline-flex; align-items: center; gap: 8px; }
+.wahl .mini { width: 26px; height: 26px; margin: -3px 0 -3px -9px; }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.zeile { display: flex; gap: 8px; margin-top: 10px; max-width: 460px; }
+.rechts { display: flex; justify-content: flex-end; margin: 2px 0 8px; }
+.fertig { margin-top: 24px; }
+.feld { flex: 1; min-width: 0; padding: 9px 18px; border: 1px solid var(--linie); border-radius: 99px; background: color-mix(in srgb, var(--flaeche) 80%, transparent); color: var(--titel); }
+::placeholder { color: var(--leise); }
+.status { font-size: 14px; color: var(--leise); }
+.gross { font-size: 26px; line-height: 1.25; color: var(--titel); }
+.gruppe { margin: 24px 0 8px; font-size: 17px; color: var(--farbe); }
+
+/* Liste */
+main, #leser { min-width: 0; overflow-y: auto; padding: 46px 20px 32px; }
+main { border-right: 1px solid var(--linie); }
+body[data-seite="themen"] main { padding-inline: 40px; border: 0; }
+body[data-seite="themen"] #leser { display: none; }
+.kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.abschnitt { display: flex; align-items: center; gap: 14px; margin: 20px 0 8px; }
+.abschnitt h2 { font-size: 20px; line-height: 1.2; color: var(--farbe); }
+.abschnitt i { flex: 1; min-width: 20px; height: 1.5px; background: linear-gradient(90deg, var(--farbe), transparent); }
+.medaillon { width: 68px; height: 68px; flex: none; }
+.karte {
+  display: block; width: 100%; margin: 10px 0; padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--farbe) 42%, transparent); border-radius: 26px;
+  background: color-mix(in srgb, var(--farbe) 7%, var(--flaeche)); text-align: left; transition: border-color .15s, background .15s;
+}
+.karte:hover { border-color: var(--farbe); }
+.karte.an { border-color: var(--farbe); background: color-mix(in srgb, var(--farbe) 17%, var(--flaeche)); }
+.quelle { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--farbe); }
+.karte strong { display: block; margin-top: 3px; font-size: 18px; line-height: 1.3; color: var(--titel); overflow-wrap: anywhere; }
+em { font-style: normal; color: var(--gold); }
+.anriss { display: -webkit-box; margin-top: 6px; overflow: hidden; font-size: 14px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.tags { display: block; margin-top: 8px; font-size: 13px; white-space: pre-wrap; color: color-mix(in srgb, var(--farbe) 80%, var(--titel)); }
+
+/* Leser */
+#leser { padding-inline: clamp(24px, 5vw, 64px); }
+article, .raster, .aehnlich { max-width: 680px; margin-inline: auto; }
+.titelbild { display: block; width: 100%; max-height: 300px; margin-bottom: 22px; border-radius: 26px; object-fit: cover; }
+article h2 { margin-top: 6px; font-size: 32px; line-height: 1.2; color: var(--titel); overflow-wrap: anywhere; text-wrap: balance; }
+.text { margin: 20px 0; font-size: 18px; line-height: 1.7; user-select: text; }
+.text p + p { margin-top: 1em; }
+.text p:first-child::first-letter { font-size: 1.6em; font-weight: 700; color: var(--farbe); }
+article > .reihe { margin-top: 22px; }
+.aehnlich { margin-top: 40px; font-size: 19px; color: var(--titel); }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+.karte.klein { margin: 0; }
+.karte.klein strong { font-size: 16px; }
+.leer { display: grid; height: 100%; align-content: center; justify-items: center; text-align: center; color: var(--leise); }
+.uhr.gross { width: min(240px, 34vh); }
+.spruch { margin: 22px 0 4px; font: italic 26px/1.3 var(--schrift-titel); color: var(--titel); }
+.notiz { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+textarea { flex: 1; padding: 24px 28px; resize: none; border: 1px solid var(--linie); border-radius: 26px; background: color-mix(in srgb, var(--flaeche) 88%, transparent); color: var(--titel); font-size: 18px; line-height: 1.65; }
+
+/* Gold Mode: Feinheiten */
+body[data-modus="gold"] :is(.gruppe, .abschnitt h2, .quelle, .tags) { color: color-mix(in srgb, var(--farbe) 30%, #06332c); }
+body[data-modus="gold"] :is(main, dialog) .pille:not(.an) { border-color: #a8822f; }
+body[data-modus="gold"] :is(main, #leser, dialog) .pille.an { background: #0a3a33; border-color: #0a3a33; color: #f7e3a8; }
+body[data-modus="gold"] .karte.an { border-color: #0a4a40; }
+body[data-modus="gold"] .text p:first-child::first-letter { color: #0a4a40; }
+
+/* Uhr */
+.uhr svg { display: block; width: 100%; }
+.rad { fill: var(--akzent); }
+.blatt { fill: var(--unten); stroke: var(--gold); stroke-width: 1; }
+.strich { stroke: var(--gold); stroke-width: 1.4; }
+.zeiger { stroke: var(--titel); stroke-linecap: round; stroke-width: 2; }
+.stunde { stroke-width: 3.2; }
+
+dialog { width: min(560px, 90vw); padding: 10px 30px 28px; border: 1px solid var(--akzent); border-radius: 30px; background: var(--flaeche); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Begrüßung: schwarze Truhe im Dark Mode, goldene im Gold Mode */
+#gruss { --bild: url(bilder/truhe.webp); --grund: #060706; position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 0; border: 0; background: var(--grund); overflow: hidden; }
+[data-modus="gold"] #gruss { --bild: url(bilder/truhe-gold.webp); --grund: #041a16; }
+#gruss[hidden] { display: none; }
+.truhe { position: relative; height: 100vh; aspect-ratio: 941 / 1672; }
+.truhe i { position: absolute; inset: 0; background: var(--bild) center / 100% 100%; }
+.deckel { clip-path: polygon(5% 2.5%, 95% 2.5%, 95% 20.6%, 59% 20.6%, 59% 17%, 56% 14.6%, 44% 14.6%, 41% 17%, 41% 20.6%, 5% 20.6%); }
+.kasten { clip-path: polygon(5% 20.55%, 41% 20.55%, 41% 17%, 44% 14.55%, 56% 14.55%, 59% 17%, 59% 20.55%, 95% 20.55%, 95% 97.5%, 5% 97.5%); }
+.schloss { clip-path: circle(4.9% at 50% 19.5%); transform-origin: 50% 19.5%; }
+.truhe .licht { inset: -20% -60%; background: radial-gradient(closest-side at 50% 30%, #ffe9a8, #e0a63cbb 35%, transparent); opacity: 0; }
+#gruss.auf { animation: grund .8s .75s ease-in both; }
+.auf .schloss { animation: dreh .65s cubic-bezier(.5, 0, .3, 1) both, runter 1s .8s cubic-bezier(.6, 0, .9, .5) forwards; }
+.auf .deckel { animation: hoch 1s .8s cubic-bezier(.6, 0, .9, .5) both; }
+.auf .kasten { animation: runter 1s .8s cubic-bezier(.6, 0, .9, .5) both; }
+.auf .licht { animation: schein 1.3s .65s ease-in-out both; }
+@keyframes grund { to { background: transparent; } }
+@keyframes dreh { to { rotate: 90deg; } }
+@keyframes hoch { to { translate: 0 -40vh; } }
+@keyframes runter { to { translate: 0 100vh; } }
+@keyframes schein { 45% { opacity: 1; } 100% { opacity: 0; } }
