@@ -178,10 +178,102 @@ public class MainActivity extends Activity {
         th = THEMES[prefs.getInt("look", 0) % THEMES.length];
         applyContent(prefs.getString("content", ""));
         build();
-        openCrest(getIntent());
+        // vom Wappen aus direkt zum Thema, ohne Begrüßung
+        if (!openCrest(getIntent()) && b == null) welcome();
         load();
         checkUpdate();
         fetchContent();
+    }
+
+    /** Begrüßung beim Öffnen: Schloss dreht sich, Truhe geht auf, dahinter liegt der Feed. Antippen überspringt. */
+    private void welcome() {
+        ChestView w = new ChestView(this);
+        w.setContentDescription("Nimm dir Zeit");
+        addContentView(w, new FrameLayout.LayoutParams(-1, -1));
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(2300);
+        a.setInterpolator(new android.view.animation.LinearInterpolator());
+        a.addUpdateListener(x -> { w.p = (float) x.getAnimatedValue(); w.invalidate(); });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) {
+                if (w.getParent() != null) ((android.view.ViewGroup) w.getParent()).removeView(w);
+            }
+        });
+        w.setOnClickListener(v -> a.end());
+        w.post(a::start);   // erst wenn die Truhe wirklich zu sehen ist
+    }
+
+    /** Zeichnet die Truhe zum Fortschritt p (0 = zu, 1 = offen und weg). Maße in Pixeln von welcome.webp. */
+    static class ChestView extends View {
+        float p = 0f;
+        private static final float SEAM = 375, KX = 470, KY = 322, KR = 47;
+        private final android.graphics.Bitmap bm;
+        private final Paint pic = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), glow = new Paint();
+        private final Path lid = new Path(), chest = new Path(), key = new Path();
+
+        ChestView(android.content.Context c) {
+            super(c);
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            bm = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.welcome, o);
+            // Umriss des Schlosses: es bleibt am unteren Teil
+            float[] l = {388, 250, 430, 232, 512, 232, 553, 250, 560, 285, 553, 325, 560, 350, 553, 385, 515, 402, 505, 425, 470, 440,
+                    435, 425, 425, 402, 388, 385, 381, 350, 390, 325, 381, 285};
+            Path lock = new Path();
+            lock.moveTo(l[0], l[1]);
+            for (int i = 2; i < l.length; i += 2) lock.lineTo(l[i], l[i + 1]);
+            lock.close();
+            lid.addRoundRect(new android.graphics.RectF(48, 46, 892, SEAM + 40), 40, 40, Path.Direction.CW);
+            Path below = new Path();
+            below.addRect(0, SEAM, 941, 1672, Path.Direction.CW);
+            lid.op(below, Path.Op.DIFFERENCE);
+            lid.op(lock, Path.Op.DIFFERENCE);
+            chest.addRoundRect(new android.graphics.RectF(48, SEAM - 40, 892, 1626), 40, 40, Path.Direction.CW);
+            Path above = new Path();
+            above.addRect(0, 0, 941, SEAM, Path.Direction.CW);
+            chest.op(above, Path.Op.DIFFERENCE);
+            chest.op(lock, Path.Op.UNION);
+            key.addCircle(KX, KY, KR, Path.Direction.CW);
+        }
+
+        private static float part(float p, float from, float to) {
+            float f = Math.max(0f, Math.min(1f, (p - from) / (to - from)));
+            return f * f * (3 - 2 * f);
+        }
+
+        @Override protected void onDraw(Canvas cv) {
+            float turn = part(p, 0.17f, 0.45f), open = part(p, 0.45f, 1f), light = part(p, 0.40f, 0.60f), fade = part(p, 0.52f, 0.85f);
+            int w = getWidth(), h = getHeight();
+            cv.drawColor(((int) (255 * (1 - fade)) << 24) | 0x050505);
+            float s = Math.min(w / 941f, h / 1672f), up = (h + 200 * s) * 0.5f * open, down = h * 0.95f * open;
+            cv.save();
+            cv.translate((w - 941 * s) / 2, (h - 1672 * s) / 2);
+            cv.scale(s, s);
+            if (light > 0 && open < 1) {
+                float r = 250 + 900 * open;
+                glow.setShader(new android.graphics.RadialGradient(KX, SEAM, r, new int[]{0xFFFFE2A0, 0xAAF0AE3C, 0x00F0AE3C}, new float[]{0f, 0.35f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                glow.setAlpha((int) (235 * light * (1 - part(p, 0.7f, 1f))));
+                cv.drawCircle(KX, SEAM, r, glow);
+            }
+            part(cv, lid, -up / s, 0);
+            part(cv, chest, down / s, turn);
+            cv.restore();
+        }
+
+        private void part(Canvas cv, Path clip, float dy, float turn) {
+            cv.save();
+            cv.translate(0, dy);
+            cv.save();
+            cv.clipPath(clip);
+            cv.drawBitmap(bm, 0, 0, pic);
+            cv.restore();
+            if (clip == chest && turn > 0) {
+                cv.clipPath(key);
+                cv.rotate(90 * turn, KX, KY);
+                cv.drawBitmap(bm, 0, 0, pic);
+            }
+            cv.restore();
+        }
     }
 
     // ---------- Neue Inhalte: content.json im Repo (wird wöchentlich ergänzt, gilt ab nächstem Start) ----------
