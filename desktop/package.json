@@ -1,0 +1,16 @@
+{
+  "name": "back-to-basic",
+  "productName": "Back to Basic",
+  "version": "0.1.0",
+  "description": "Gib der Zeit die Würde.",
+  "main": "app/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "mac": "electron-packager . \"Back to Basic\" --platform=darwin --arch=x64 --out=dist --overwrite --icon=build/icon.icns --app-bundle-id=at.news.backtobasic --app-category-type=public.app-category.news --asar --ignore=\"^/(build|dist|README.md)\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

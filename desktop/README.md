@@ -1,0 +1,12 @@
+# Back to Basic – Desktop
+
+Desktop-Version der News-App für den Mac (Intel, ab macOS 13). Slogan: „Gib der Zeit die Würde.“
+
+Gleiche Themen, Quellen und `content.json` wie die Android-App. Einstellungen und Notizen bleiben lokal auf dem Computer.
+
+- Starten: `npm install`, dann `npm start`
+- Mac-App bauen: `npm run mac` (landet in `dist/`)
+
+Aufbau in `app/`: `main.js` (Fenster, Menü, Netzzugriff), `quellen.js` (Feeds lesen), `app.js` (Oberfläche), `themen.js` (Themen, aus `MainActivity.java` übernommen), `stil.css` (Looks).
+
+Die gebaute App ist nicht bei Apple registriert. Nach dem Bauen auf Linux muss sie mit `rcodesign sign` lokal signiert werden, sonst startet macOS sie eventuell nicht.

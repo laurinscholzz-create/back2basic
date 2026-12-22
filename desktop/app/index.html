@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:">
+<title>Back to Basic</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="hintergrund" aria-hidden="true"></canvas>
+<div id="ziehen"></div>
+<aside>
+  <div class="marke">
+    <div class="uhr" id="uhr-klein"></div>
+    <h1>Back to Basic</h1>
+    <p class="slogan">Gib der Zeit die Würde.</p>
+  </div>
+  <nav id="nav"></nav>
+  <div id="themenliste"></div>
+  <div class="fuss">
+    <button class="pille" id="neu-laden">↻ Neu laden</button>
+    <button class="pille" id="look">✦ Look</button>
+  </div>
+</aside>
+<main id="liste" tabindex="-1"></main>
+<section id="leser" tabindex="-1"></section>
+<dialog id="look-dialog"></dialog>
+<script src="themen.js"></script>
+<script src="quellen.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
