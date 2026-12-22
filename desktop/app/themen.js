@@ -1,9 +1,10 @@
 // Themen, Gruppen und Farben: gleicher Stand wie in der Android-App (MainActivity.java)
-// "gn:" = Google-News-Suche, "wiki" = Heute vor X Jahren, {CITY} = eigene Stadt
+// "gn:" = Google-News-Suche, "wiki" = Heute vor X Jahren, "wikibirths" = Geburtstage, {CITY} = eigene Stadt
 const THEMEN = [
   {"name": "Nachrichten Österreich", "hint": "ORF, Der Standard", "feeds": ["ORF=https://rss.orf.at/news.xml", "Der Standard=https://www.derstandard.at/rss"]},
   {"name": "Nachrichten Deutschland", "hint": "Tagesschau, NDR", "feeds": ["Tagesschau=https://www.tagesschau.de/index~rss2.xml", "NDR=https://www.ndr.de/nachrichten/index-rss.xml|https://www.ndr.de/home/index-rss.xml|https://www.ndr.de/nachrichten/info/index-rss.xml"]},
   {"name": "Heute vor X Jahren", "hint": "Wikipedia", "feeds": ["Heute vor=wiki"]},
+  {"name": "Geburtstage heute", "hint": "wer heute Geburtstag hat oder hätte", "feeds": ["Geburtstage=wikibirths"]},
   {"name": "Meine Stadt: aktuell", "hint": "was gerade bei dir passiert", "feeds": ["Stadt=gn:{CITY}"]},
   {"name": "Fakten über meine Umgebung", "hint": "Geschichte deiner Stadt", "feeds": ["Umgebung=gn:{CITY} Geschichte"]},
   {"name": "Wissenschaft", "hint": "Spektrum, scinexx", "feeds": ["Spektrum=https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "scinexx=https://www.scinexx.de/feed/"]},
@@ -55,7 +56,7 @@ const THEMEN = [
 
 const GRUPPEN = [
   {"name": "Nachrichten", "farbe": "#d4a24c", "themen": ["Nachrichten Österreich", "Nachrichten Deutschland", "Meine Stadt: aktuell"]},
-  {"name": "Geschichte", "farbe": "#c8743e", "themen": ["Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"]},
+  {"name": "Geschichte", "farbe": "#c8743e", "themen": ["Heute vor X Jahren", "Geburtstage heute", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"]},
   {"name": "Wissen", "farbe": "#5fb3a6", "themen": ["Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien", "Sterne & Weltall", "Geologie", "Dinos"]},
   {"name": "Geist & Seele", "farbe": "#a486d6", "themen": ["Psychologie", "C. G. Jung", "Spiritualität", "Religionen weltweit", "Buddhismus", "Christentum", "Islam", "Judentum", "Hinduismus", "Taoismus", "Naturreligionen"]},
   {"name": "Gesundheit", "farbe": "#86b862", "themen": ["TCM", "Medizin & Gesundheit"]},

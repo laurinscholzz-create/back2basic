@@ -13,23 +13,36 @@ let seite = 'feed', filter = null, offen = null, notizOffen = -1, geaendert = fa
 
 const SCHRIFTEN = { serif: 'Serif', schreibmaschine: 'Schreibmaschine', schmal: 'Schmal', klar: 'Klar', handschrift: 'Handschrift' };
 
-const STICKER = {
-  kelten: ['Kelten', 'Naturreligionen'],
-  drache: ['Chinesische Kultur', 'Asiatische Kultur'],
+// Wappen und Grundbild je Thema, gleiche Zuordnung wie in der Android-App
+const BILDER = {
+  oesterreich: ['Nachrichten Österreich'], deutschland: ['Nachrichten Deutschland'],
+  geburtstag: ['Geburtstage heute'],
+  geschichte: ['Heute vor X Jahren', 'Geschichte & Archäologie', 'Antike Kulturen', 'Griechenland'],
+  kelten: ['Kelten'],
+  china: ['Chinesische Kultur', 'Asiatische Kultur'],
   ki: ['KI & Technik'],
-  aeskulap: ['Medizin & Gesundheit'],
+  medizin: ['Medizin & Gesundheit'],
   tcm: ['TCM'],
-  zirkel: ['Wissenschaft', 'Physik', 'Mathe', 'Mathe-Facts', 'Mathe-Mysterien'],
-  grammophon: ['Musik', 'Rap-News', 'Rock', 'Metal'],
-  wuerfel: ['Videospiele', 'GTA 6', 'Pokémon', 'Magic: The Gathering', 'Zelda', 'Minecraft', 'Nintendo', 'PlayStation & Xbox', 'Brettspiele'],
-  kamera: ['YouTube-Vorschläge'],
-  auge: ['Verschwörungen & Aliens', 'Entdecken'],
-  lotus: ['Buddhismus', 'Spiritualität', 'Hinduismus', 'Taoismus'],
-  kerze: ['Religionen weltweit', 'Christentum'],
-  uhrturm: ['Meine Stadt: aktuell', 'Fakten über meine Umgebung'],
+  physik: ['Physik'],
+  mathe: ['Mathe', 'Mathe-Facts', 'Mathe-Mysterien', 'Wissenschaft'],
+  musik: ['Musik', 'Rap-News', 'Rock', 'Metal'],
+  spiele: ['Videospiele', 'GTA 6', 'Pokémon', 'Magic: The Gathering', 'Zelda', 'Minecraft', 'Nintendo', 'PlayStation & Xbox', 'Brettspiele'],
+  videos: ['YouTube-Vorschläge'],
+  mysterien: ['Verschwörungen & Aliens', 'Entdecken'],
+  psychologie: ['Psychologie', 'C. G. Jung'],
+  spiritualitaet: ['Spiritualität'],
+  islam: ['Islam'], christentum: ['Christentum'],
+  religionen: ['Religionen weltweit', 'Buddhismus', 'Judentum', 'Hinduismus', 'Taoismus', 'Naturreligionen'],
+  stadt: ['Meine Stadt: aktuell', 'Fakten über meine Umgebung'],
   feiertage: ['Feiertage weltweit'], japan: ['Japan'], mittelalter: ['Mittelalter'], mythen: ['Mythen & Sagen'],
 };
-const sticker = (thema) => Object.keys(STICKER).find((k) => STICKER[k].includes(thema));
+const istGraz = () => stadt.toLowerCase() === 'graz';
+function bildName(thema) {
+  const name = Object.keys(BILDER).find((k) => BILDER[k].includes(thema));
+  // Der Uhrturm passt nur zu Graz
+  if (name === 'stadt' && !istGraz()) return thema === 'Meine Stadt: aktuell' ? 'nachrichten' : 'geschichte';
+  return name;
+}
 
 // ---------- Hilfen ----------
 const $ = (id) => document.getElementById(id);
@@ -49,10 +62,10 @@ const gruppeVon = (thema) => { const i = GRUPPEN.findIndex((g) => g.themen.inclu
 const farbe = (e, thema) => { e.style.setProperty('--farbe', GRUPPEN[gruppeVon(thema)].farbe); return e; };
 
 function bild(thema, klasse) {
-  const s = sticker(thema);
-  if (!s) return null;
+  const name = bildName(thema);
+  if (!name || name === 'nachrichten') return null; // dafür gibt es nur ein Grundbild, kein Wappen
   const i = el('img', klasse);
-  i.src = `bilder/${s}.webp`;
+  i.src = `bilder/wappen/${name}.webp`;
   i.alt = '';
   return i;
 }
@@ -200,6 +213,20 @@ function oeffne(it) {
   ladeArtikel(it).then(() => { if (offen === it) zeigeLeser(); }).catch(() => {});
 }
 
+// Eigenes Bild des Artikels, sonst das Grundbild zum Thema
+function titelbildFuer(it) {
+  const name = bildName(it.thema);
+  if (!it.bild && !name) return null;
+  const i = el('img', 'titelbild');
+  i.alt = '';
+  const grund = () => { i.classList.add('grund'); i.src = `bilder/grund/${name}.webp`; };
+  if (it.bild) {
+    i.addEventListener('error', () => (name ? grund() : i.remove()), { once: true });
+    i.src = it.bild;
+  } else grund();
+  return i;
+}
+
 function zeigeLeser(alles = false) {
   const l = $('leser');
   if (seite === 'themen') { l.replaceChildren(); return; }
@@ -207,13 +234,8 @@ function zeigeLeser(alles = false) {
   if (!offen) { l.replaceChildren(leer('Wähl links einen Artikel.')); return; }
   const it = offen;
   const a = farbe(el('article'), it.thema);
-  if (it.bild) {
-    const i = el('img', 'titelbild');
-    i.alt = '';
-    i.addEventListener('error', () => i.remove());
-    i.src = it.bild;
-    a.append(i);
-  }
+  const titelbild = titelbildFuer(it);
+  if (titelbild) a.append(titelbild);
   a.append(el('span', 'quelle', herkunft(it)), el('h2', '', goldTitel(it.titel)), el('p', 'tags', hashtags(it).map((t) => '#' + t).join('   ')));
   const absaetze = it.absaetze || [it.voll || it.text || 'Für diesen Artikel gibt es nur den Titel. Klick auf „Original“.'];
   const text = el('div', 'text', (alles ? absaetze : absaetze.slice(0, 6)).map((p) => el('p', '', p)));
