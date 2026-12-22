@@ -1,0 +1,4 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <AnalogClock android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center"
+        android:dial="@drawable/uhr_blatt" android:hand_hour="@drawable/uhr_stunde" android:hand_minute="@drawable/uhr_minute" />
+</FrameLayout>

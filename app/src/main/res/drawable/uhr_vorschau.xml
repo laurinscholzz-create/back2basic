@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/uhr_blatt" />
+    <item><rotate android:drawable="@drawable/uhr_stunde" android:fromDegrees="305" android:toDegrees="305" /></item>
+    <item><rotate android:drawable="@drawable/uhr_minute" android:fromDegrees="60" android:toDegrees="60" /></item>
+</layer-list>
