@@ -144,7 +144,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 /* Begrüßung: schwarze Truhe im Dark Mode, goldene im Gold Mode */
 #gruss { position: fixed; inset: 0; z-index: 10; padding: 0; border: 0; background: #060706; transition: opacity .6s; }
 [data-modus="gold"] #gruss { background: #041a16; }
-#gruss[hidden], [data-modus="dark"] .golden, [data-modus="gold"] .schwarz { display: none; }
+#gruss[hidden], [data-modus="dark"] #gruss .golden, [data-modus="gold"] #gruss .schwarz { display: none; }
 #gruss img { display: block; width: 100vw; height: 100vh; object-fit: contain; transition: transform .7s; }
 #gruss.auf { opacity: 0; }
 #gruss.auf img { transform: scale(1.08); }
