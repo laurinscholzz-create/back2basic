@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
                     "Tagesschau=https://www.tagesschau.de/index~rss2.xml",
                     "NDR=https://www.ndr.de/nachrichten/index-rss.xml|https://www.ndr.de/home/index-rss.xml|https://www.ndr.de/nachrichten/info/index-rss.xml"),
             new Topic("Heute vor X Jahren", false, "Wikipedia", "Heute vor=wiki"),
+            new Topic("Geburtstage heute", false, "wer heute Geburtstag hat oder hätte", "Geburtstage=wikibirths"),
             new Topic("Meine Stadt: aktuell", false, "was gerade bei dir passiert", "Stadt=gn:{CITY}"),
             new Topic("Fakten über meine Umgebung", false, "Geschichte deiner Stadt", "Umgebung=gn:{CITY} Geschichte"),
             new Topic("Wissenschaft", false, "Spektrum, scinexx",
@@ -638,8 +639,13 @@ public class MainActivity extends Activity {
             case "TCM": return R.drawable.art_tcm;
             case "Mathe": case "Mathe-Facts": case "Mathe-Mysterien": return R.drawable.art_mathe;
             case "Spiritualität": return R.drawable.art_spiritualitaet;
-            case "Religionen weltweit": case "Buddhismus": case "Christentum": case "Islam": case "Judentum":
+            case "Religionen weltweit": case "Buddhismus": case "Judentum":
             case "Hinduismus": case "Taoismus": case "Naturreligionen": return R.drawable.art_religionen;
+            case "Islam": return R.drawable.art_islam;
+            case "Christentum": return R.drawable.art_christentum;
+            case "Psychologie": case "C. G. Jung": return R.drawable.art_psychologie;
+            case "Geburtstage heute": return R.drawable.art_geburtstag;
+            case "Heute vor X Jahren": case "Geschichte & Archäologie": case "Antike Kulturen": case "Griechenland": return R.drawable.art_geschichte;
             case "Verschwörungen & Aliens": return R.drawable.art_mysterien;
             case "YouTube-Vorschläge": return R.drawable.art_videos;
             // der Uhrturm passt nur zu Graz
@@ -1042,7 +1048,8 @@ public class MainActivity extends Activity {
                 List<Item> g = new ArrayList<>();
                 for (String u : f.getValue().split("\\|")) {
                     try {
-                        if (u.equals("wiki")) g = wiki();
+                        if (u.equals("wiki")) g = wiki("selected");
+                        else if (u.equals("wikibirths")) g = wiki("births");
                         else if (u.equals("discover")) {
                             // jeden Tag andere Themen, gewichtet nach dem, was du schon magst
                             Random rnd = new Random(Calendar.getInstance().get(Calendar.DAY_OF_YEAR) * 31L + System.currentTimeMillis() / 3600000L);
@@ -1148,7 +1155,7 @@ public class MainActivity extends Activity {
     // ---------- Themen-Gruppen mit eigener Farbe ----------
     private static String[][] GROUPS = {
             {"Nachrichten", "Nachrichten Österreich", "Nachrichten Deutschland", "Meine Stadt: aktuell"},
-            {"Geschichte", "Heute vor X Jahren", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"},
+            {"Geschichte", "Heute vor X Jahren", "Geburtstage heute", "Fakten über meine Umgebung", "Geschichte & Archäologie", "Griechenland", "Antike Kulturen", "Kelten"},
             {"Wissen", "Wissenschaft", "Physik", "Mathe", "Mathe-Facts", "Mathe-Mysterien", "Sterne & Weltall", "Geologie", "Dinos"},
             {"Geist & Seele", "Psychologie", "C. G. Jung", "Spiritualität", "Religionen weltweit", "Buddhismus", "Christentum", "Islam", "Judentum", "Hinduismus", "Taoismus", "Naturreligionen"},
             {"Gesundheit", "TCM", "Medizin & Gesundheit"},
@@ -1475,23 +1482,26 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Heute vor X Jahren (Wikipedia) ----------
-    private List<Item> wiki() throws Exception {
+    private List<Item> wiki(String kind) throws Exception {
         Calendar cal = Calendar.getInstance();
         int year = cal.get(Calendar.YEAR);
         String md = String.format("%02d/%02d", cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
         String json = null; String lang = "de";
         for (String lg : new String[]{"de", "en"}) {
-            try { json = get("https://api.wikimedia.org/feed/v1/wikipedia/" + lg + "/onthisday/selected/" + md); lang = lg; break; }
+            try { json = get("https://api.wikimedia.org/feed/v1/wikipedia/" + lg + "/onthisday/" + kind + "/" + md); lang = lg; break; }
             catch (Exception ignored) { }
         }
         if (json == null) return new ArrayList<>();
-        JSONArray arr = new JSONObject(json).getJSONArray("selected");
+        JSONArray arr = new JSONObject(json).getJSONArray(kind);
         List<Item> out = new ArrayList<>();
-        for (int i = 0; i < arr.length() && out.size() < MAX_PARSE; i++) {
+        boolean births = kind.equals("births");
+        // die Geburtstagsliste ist lang und nach Jahr sortiert: quer durch die Zeit auswählen
+        int step = births ? Math.max(1, arr.length() / PER_FEED) : 1;
+        for (int i = 0; i < arr.length() && out.size() < MAX_PARSE; i += step) {
             JSONObject o = arr.getJSONObject(i);
             int y = o.optInt("year");
             Item it = new Item();
-            it.source = "Heute vor " + (year - y) + " Jahren";
+            it.source = "Heute vor " + (year - y) + " Jahren" + (births ? " geboren" : "");
             it.origin = String.valueOf(y);
             it.title = o.optString("text");
             JSONArray pages = o.optJSONArray("pages");

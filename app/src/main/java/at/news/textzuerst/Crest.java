@@ -17,7 +17,11 @@ class Crest {
     }
 
     static final Crest[] ALL = {
-            new Crest("nachrichten", "Nachrichten", R.drawable.w_nachrichten, "Nachrichten Österreich", "Nachrichten Deutschland"),
+            new Crest("oesterreich", "Österreich", R.drawable.w_oesterreich, "Nachrichten Österreich"),
+            new Crest("deutschland", "Deutschland", R.drawable.w_deutschland, "Nachrichten Deutschland"),
+            new Crest("geburtstag", "Geburtstage", R.drawable.w_geburtstag, "Geburtstage heute"),
+            new Crest("geschichte", "Geschichte", R.drawable.w_geschichte, "Heute vor X Jahren", "Geschichte & Archäologie", "Antike Kulturen", "Griechenland"),
+            new Crest("psychologie", "Psychologie", R.drawable.w_psychologie, "Psychologie", "C. G. Jung"),
             new Crest("kelten", "Kelten", R.drawable.w_kelten, "Kelten"),
             new Crest("china", "China", R.drawable.w_china, "Chinesische Kultur"),
             new Crest("ki", "KI & Technik", R.drawable.w_ki, "KI & Technik"),
@@ -31,7 +35,9 @@ class Crest {
             new Crest("videos", "Videos", R.drawable.w_videos, "YouTube-Vorschläge"),
             new Crest("mysterien", "Mysterien", R.drawable.w_mysterien, "Verschwörungen & Aliens"),
             new Crest("spiritualitaet", "Spirituelles", R.drawable.w_spiritualitaet, "Spiritualität"),
-            new Crest("religionen", "Religionen", R.drawable.w_religionen, "Religionen weltweit", "Buddhismus", "Christentum", "Islam",
+            new Crest("islam", "Islam", R.drawable.w_islam, "Islam"),
+            new Crest("christentum", "Christentum", R.drawable.w_christentum, "Christentum"),
+            new Crest("religionen", "Religionen", R.drawable.w_religionen, "Religionen weltweit", "Buddhismus",
                     "Judentum", "Hinduismus", "Taoismus", "Naturreligionen"),
             new Crest("stadt", "Meine Stadt", R.drawable.w_stadt, "Meine Stadt: aktuell", "Fakten über meine Umgebung"),
             new Crest("feiertage", "Feiertage", R.drawable.w_feiertage, "Feiertage weltweit"),
