@@ -6,6 +6,7 @@ Gleiche Themen, Quellen und `content.json` wie die Android-App. Einstellungen un
 
 - Starten: `npm install`, dann `npm start`
 - Mac-App bauen: `npm run mac` (landet in `dist/`)
+- App-Icon: `icon/icon.icns`
 
 Aufbau in `app/`: `main.js` (Fenster, Menü, Netzzugriff), `quellen.js` (Feeds lesen), `app.js` (Oberfläche), `themen.js` (Themen, aus `MainActivity.java` übernommen), `stil.css` (Dark Mode und Gold Mode).
 
