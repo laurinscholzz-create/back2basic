@@ -161,7 +161,6 @@ public class MainActivity extends Activity {
     private Theme th;
     private SharedPreferences prefs;
     private List<Item> items = new ArrayList<>();
-    private String err = "";
     private Pattern hl;
 
     private FrameLayout frame;
@@ -679,7 +678,7 @@ public class MainActivity extends Activity {
             }
         }
         videoSection();
-        status.setText(items.isEmpty() ? "Lade deinen Feed …" : shown + " Meldungen · antippen für mehr. " + err);
+        status.setText(items.isEmpty() ? "Lade deinen Feed …" : shown + " Meldungen · antippen für mehr.");
         return sv;
     }
 
@@ -1100,7 +1099,6 @@ public class MainActivity extends Activity {
         if (!cached.isEmpty()) { items = cached; if (page.equals("feed")) render(true); status.setText("Aktualisiere …"); }
         pool.execute(() -> {
             Map<String, List<Item>> got = new LinkedHashMap<>();
-            StringBuilder e = new StringBuilder();
             // alle Quellen gleichzeitig laden statt nacheinander
             ExecutorService net = Executors.newFixedThreadPool(8);
             Map<String, java.util.concurrent.Future<List<Item>>> fut = new LinkedHashMap<>();
@@ -1133,8 +1131,8 @@ public class MainActivity extends Activity {
             for (Map.Entry<String, java.util.concurrent.Future<List<Item>>> en : fut.entrySet()) {
                 List<Item> g;
                 try { g = en.getValue().get(15, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception x) { g = new ArrayList<>(); }
-                if (g.isEmpty()) e.append(en.getKey()).append(" nicht erreichbar. ");
-                else got.put(en.getKey(), g);
+                // Quellen ohne Antwort still überspringen, beim nächsten Laden kommen sie wieder dran
+                if (!g.isEmpty()) got.put(en.getKey(), g);
             }
             net.shutdownNow();
             // abwechselnd mischen
@@ -1153,7 +1151,7 @@ public class MainActivity extends Activity {
             // sortiert: nach Gruppe, darin nach Lern-Gewicht
             java.util.Collections.sort(mixed, (a, b2) -> a.group != b2.group ? a.group - b2.group : Float.compare(score.get(a), score.get(b2)));
             if (!mixed.isEmpty()) writeCache(mixed);
-            ui.post(() -> { if (mixed.isEmpty() && !items.isEmpty()) { status.setText("Offline – letzter Stand"); return; } items = mixed; err = e.toString(); if (page.equals("feed")) render(true); });
+            ui.post(() -> { if (mixed.isEmpty() && !items.isEmpty()) { status.setText("Offline – letzter Stand"); return; } items = mixed; if (page.equals("feed")) render(true); });
         });
     }
 
