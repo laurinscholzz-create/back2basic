@@ -179,34 +179,65 @@ public class MainActivity extends Activity {
         applyContent(prefs.getString("content", ""));
         build();
         // vom Wappen aus direkt zum Thema, ohne Begrüßung
-        if (!openCrest(getIntent()) && b == null) welcome();
+        if (!openCrest(getIntent()) && (b == null || b.getBoolean("chest"))) welcome();
         load();
         checkUpdate();
         fetchContent();
     }
 
-    /** Begrüßung beim Öffnen: Schloss dreht sich, Truhe geht auf, dahinter liegt der Feed. Antippen überspringt. */
+    private ChestView chestView;   // Truhe vor dem Feed, null sobald sie offen ist
+
+    /** Begrüßung beim Öffnen: Die Truhe füllt den ganzen Bildschirm und bleibt zu, bis man sie antippt. Nochmal tippen überspringt. */
     private void welcome() {
-        ChestView w = new ChestView(this, th.light);
-        w.setContentDescription("Nimm dir Zeit. Du hast sie noch.");
-        addContentView(w, new FrameLayout.LayoutParams(-1, -1));
+        ChestView w = chestView = new ChestView(this, th.light);
+        w.setContentDescription("Nimm dir Zeit. Du hast sie noch. Zum Öffnen tippen.");
+        w.setZ(dp(10));   // auch über den Farbstreifen hinter Status- und Navigationsleiste
+        ((android.view.ViewGroup) getWindow().getDecorView()).addView(w, new FrameLayout.LayoutParams(-1, -1));
+        frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        fullScreen(true);
         android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
         a.setDuration(2300);
         a.setInterpolator(new android.view.animation.LinearInterpolator());
         a.addUpdateListener(x -> { w.p = (float) x.getAnimatedValue(); w.invalidate(); });
         a.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator x) {
-                if (w.getParent() != null) ((android.view.ViewGroup) w.getParent()).removeView(w);
-            }
+            @Override public void onAnimationEnd(android.animation.Animator x) { closeWelcome(); }
         });
-        w.setOnClickListener(v -> a.end());
-        w.post(a::start);   // erst wenn die Truhe wirklich zu sehen ist
+        w.setOnClickListener(v -> { if (a.isStarted()) a.end(); else a.start(); });
+    }
+
+    private void closeWelcome() {
+        if (chestView == null) return;
+        ((android.view.ViewGroup) getWindow().getDecorView()).removeView(chestView);
+        chestView = null;
+        frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        fullScreen(false);
+    }
+
+    /** Leisten ausblenden und bis unter die Kamera-Aussparung zeichnen. LAYOUT_STABLE: der Feed dahinter verrutscht nicht. */
+    private void fullScreen(boolean on) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = on ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(lp);
+        }
+        getWindow().getDecorView().setSystemUiVisibility((th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0)
+                | (on ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE : 0));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle o) {
+        super.onSaveInstanceState(o);
+        o.putBoolean("chest", chestView != null);   // z. B. beim Drehen: ungeöffnete Truhe bleibt da
     }
 
     /** Zeichnet die Truhe zum Fortschritt p (0 = zu, 1 = offen und weg). Maße in Pixeln von welcome.webp. */
     static class ChestView extends View {
         float p = 0f;
         private static final float SEAM = 375, KX = 470, KY = 322, KR = 47;
+        // äußerer Goldrand der Truhe im Bild: genau der kommt an den Bildschirmrand
+        private static final float X0 = 67, Y0 = 65, X1 = 873, Y1 = 1610;
         private final android.graphics.Bitmap bm;
         private final int back;
         private final Paint pic = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG), glow = new Paint();
@@ -247,18 +278,22 @@ public class MainActivity extends Activity {
             float turn = part(p, 0.17f, 0.45f), open = part(p, 0.45f, 1f), light = part(p, 0.40f, 0.60f), fade = part(p, 0.52f, 0.85f);
             int w = getWidth(), h = getHeight();
             cv.drawColor(((int) (255 * (1 - fade)) << 24) | back);
-            float s = Math.min(w / 941f, h / 1672f), up = (h + 200 * s) * 0.5f * open, down = h * 0.95f * open;
+            float sx = w / (X1 - X0), sy = h / (Y1 - Y0);
+            // Handy: auf den Bildschirm gestreckt. Querformat, Tablet: sonst zu verzerrt, daher ganze Truhe in der Mitte
+            if (sy / sx < 0.7f || sy / sx > 1.5f) sx = sy = Math.min(sx, sy);
+            float up = (h + 200 * sy) * 0.5f * open, down = h * 0.95f * open;
             cv.save();
-            cv.translate((w - 941 * s) / 2, (h - 1672 * s) / 2);
-            cv.scale(s, s);
+            cv.translate(w / 2f, h / 2f);
+            cv.scale(sx, sy);
+            cv.translate(-(X0 + X1) / 2, -(Y0 + Y1) / 2);
             if (light > 0 && open < 1) {
                 float r = 250 + 900 * open;
                 glow.setShader(new android.graphics.RadialGradient(KX, SEAM, r, new int[]{0xFFFFE2A0, 0xAAF0AE3C, 0x00F0AE3C}, new float[]{0f, 0.35f, 1f}, android.graphics.Shader.TileMode.CLAMP));
                 glow.setAlpha((int) (235 * light * (1 - part(p, 0.7f, 1f))));
                 cv.drawCircle(KX, SEAM, r, glow);
             }
-            part(cv, lid, -up / s, 0);
-            part(cv, chest, down / s, turn);
+            part(cv, lid, -up / sy, 0);
+            part(cv, chest, down / sy, turn);
             cv.restore();
         }
 
@@ -381,6 +416,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         if (!openCrest(i)) return;
+        closeWelcome();
         if (menu != null) closeMenu();
         buildNav();
         load();
