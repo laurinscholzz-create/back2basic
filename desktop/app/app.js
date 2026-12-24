@@ -104,13 +104,11 @@ async function laden() {
   if (!alle.length) { meldung = ''; speicher.schreib('feed', items); if (!gewaehlt.size) seite = 'themen'; zeige(); return; }
   meldung = 'Lade deinen Feed …';
   zeige();
-  const fehlt = [];
   const neu = [];
   await Promise.all(alle.map(async ({ thema, feed }) => {
     const schluessel = feed.split('=')[0];
     const w = gewicht[schluessel] || 0;
     const gefunden = await ladeQuelle(feed, stadt);
-    if (!gefunden.length) fehlt.push(schluessel);
     // Was du oft öffnest, kommt öfter und weiter oben
     gefunden.slice(0, PRO_QUELLE + Math.min(4, Math.floor(w / 2)))
       .forEach((it, i) => neu.push({ ...it, thema, schluessel, rang: (i + 0.5) / (1 + 0.35 * w) }));
@@ -121,7 +119,7 @@ async function laden() {
     neu.sort((a, b) => gruppeVon(a.thema) - gruppeVon(b.thema) || folge.indexOf(a.thema) - folge.indexOf(b.thema) || a.rang - b.rang);
     items = neu;
     speicher.schreib('feed', items);
-    meldung = fehlt.length ? `Nicht erreichbar: ${fehlt.join(', ')}` : '';
+    meldung = '';
   } else meldung = items.length ? 'Offline – letzter Stand' : 'Gerade nichts erreichbar. Bist du online?';
   zeigeSeitenleiste();
   if (seite === 'feed') zeigeListe();
