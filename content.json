@@ -1,5 +1,5 @@
 {
-  "stand": "2026-12-23",
+  "stand": "2026-12-26",
   "topics": [
     {
       "group": "Kultur",
@@ -50,6 +50,38 @@
         "Bücher=gn:neues Buch OR Bestseller OR Buchtipp",
         "Sachbuch=gn:Sachbuch neu OR Roman neu erschienen"
       ]
+    },
+    {
+      "group": "Geschichte",
+      "name": "Wikinger & Nordisches",
+      "hint": "Funde, Runen, Sagen",
+      "feeds": [
+        "Wikinger=gn:Wikinger OR Runen OR nordische Mythologie"
+      ]
+    },
+    {
+      "group": "Kultur",
+      "name": "Korea",
+      "hint": "Kultur, Alltag, Traditionen",
+      "feeds": [
+        "Korea=gn:Südkorea Kultur OR koreanische Tradition"
+      ]
+    },
+    {
+      "group": "Geist & Seele",
+      "name": "Philosophie",
+      "hint": "Denker, Ideen, Stoizismus",
+      "feeds": [
+        "Philosophie=gn:Philosophie OR Philosoph OR Stoizismus"
+      ]
+    },
+    {
+      "group": "Technik",
+      "name": "Erfindungen & Steampunk",
+      "hint": "alte Maschinen, kuriose Erfindungen",
+      "feeds": [
+        "Erfindungen=gn:Erfindung Geschichte OR kuriose Erfindung OR Steampunk"
+      ]
     }
   ],
   "discover": [
@@ -57,7 +89,11 @@
     "Runen Geschichte",
     "Keltische Feste",
     "Chinesisches Neujahr Bräuche",
-    "Wintersonnenwende Bräuche"
+    "Wintersonnenwende Bräuche",
+    "Rauhnächte",
+    "Seidenstraße",
+    "Samurai",
+    "Stonehenge"
   ],
   "extra": {
     "Nachrichten Österreich": [
